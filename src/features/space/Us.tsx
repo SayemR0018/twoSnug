@@ -1,0 +1,94 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { usePreview } from '@/src/features/preview/PreviewProvider';
+import { Action, Avatar, Card, Copy, Icon, row } from '@/src/ui/components/Primitives';
+import { PageHeading } from '@/src/ui/components/SpaceLayout';
+import { useI18n } from '@/src/ui/i18n';
+import { usePreviewText } from '@/src/ui/i18n/preview';
+import { useTheme } from '@/src/ui/theme/ThemeProvider';
+import { colorsFor, type ThemeVariant } from '@/src/ui/theme/tokens';
+
+const variants: ThemeVariant[] = ['rose', 'dusk', 'sage', 'sand'];
+
+export function UsContent() {
+  const t = usePreviewText();
+  const { colors, scheme, setScheme, variant, setVariant } = useTheme();
+  const { locale, setLocale } = useI18n();
+  const router = useRouter();
+  const { messages, memories, letters } = usePreview();
+  const [accountInfo, setAccountInfo] = useState(false);
+  const names = { rose: t('themeRose'), dusk: t('themeDusk'), sage: t('themeSage'), sand: t('themeSand') };
+  return <>
+    <PageHeading title={t('usTitle')} subtitle={t('usBody')} />
+    <Card style={s.card}>
+      <View style={[row, s.gap]}>
+        <Avatar name={t('self')} size={52} />
+        <View style={{ flex: 1 }}>
+          <Copy kind="heading">{t('profile')}</Copy>
+          <Copy kind="small" muted>{t('profileBody')} · {t('partner')}</Copy>
+        </View>
+      </View>
+    </Card>
+    <Card style={s.card}>
+      <Copy kind="heading" header>{t('spaceOverview')}</Copy>
+      <Copy muted>{t('overviewBody')}</Copy>
+      <View style={s.options}>
+        {([
+          ['messageCount', messages.length, '/chat'],
+          ['memoryCount', memories.length, '/memories'],
+          ['letterCount', letters.length, '/letters'],
+        ] as const).map(([label, count, path]) => <Action key={label} secondary
+          label={t(label) + ' · ' + count} icon="arrow" onPress={() => router.navigate(path)} />)}
+      </View>
+    </Card>
+    <Card style={s.card}>
+      <Copy kind="heading" header>{t('appearance')}</Copy>
+      <Copy muted>{t('appearanceBody')}</Copy>
+      <View style={s.options}>
+        {(['light', 'dark'] as const).map((mode) => <Action key={mode} label={t(mode)}
+          secondary={scheme !== mode} onPress={() => setScheme(mode)} />)}
+      </View>
+      <View style={s.options}>
+        {variants.map((item) => {
+          const swatch = colorsFor(scheme, item);
+          return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: variant === item }}
+            onPress={() => setVariant(item)} style={[s.swatch, {
+              borderColor: variant === item ? colors.primary : colors.line, backgroundColor: colors.background,
+            }]}>
+            <View style={[s.colorDot, { backgroundColor: swatch.primary }]} />
+            <Copy kind="small">{names[item]}</Copy>
+            {variant === item ? <Icon name="check" color={colors.primary} size={18} /> : null}
+          </Pressable>;
+        })}
+      </View>
+    </Card>
+    <Card style={s.card}>
+      <Copy kind="heading" header>{t('language')}</Copy>
+      <View style={s.options}>
+        <Action label={t('english')} secondary={locale !== 'en'} onPress={() => setLocale('en')} />
+        <Action label={t('bangla')} secondary={locale !== 'bn'} onPress={() => setLocale('bn')} />
+      </View>
+    </Card>
+    <Card style={s.card}>
+      <Copy kind="heading">{t('onboarding')}</Copy>
+      <Copy muted>{t('onboardingBody')}</Copy>
+      <Action secondary label={t('exploreSetup')} icon="arrow" onPress={() => router.push('/onboarding')} />
+    </Card>
+    <Card style={s.card}>
+      <Copy kind="heading">{t('accountSettings')}</Copy>
+      <Action secondary label={accountInfo ? t('close') : t('accountDetails')} onPress={() => setAccountInfo(!accountInfo)} />
+      {accountInfo ? <Copy muted>{t('accountPreview')}</Copy> : null}
+    </Card>
+  </>;
+}
+
+const s = StyleSheet.create({
+  card: { padding: 22, gap: 12 },
+  gap: { gap: 14 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  swatch: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  colorDot: { width: 20, height: 20, borderRadius: 10 },
+});
+

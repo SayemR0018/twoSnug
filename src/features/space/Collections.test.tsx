@@ -1,0 +1,72 @@
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { PreviewProvider } from '@/src/features/preview/PreviewProvider';
+import { LettersContent, MemoriesContent } from '@/src/features/space/Collections';
+import { I18nProvider } from '@/src/ui/i18n';
+import { AppThemeProvider } from '@/src/ui/theme/ThemeProvider';
+
+function withProviders(children: React.ReactNode) {
+  return <AppThemeProvider scheme="light"><I18nProvider locale="en">
+    <PreviewProvider>{children}</PreviewProvider>
+  </I18nProvider></AppThemeProvider>;
+}
+
+describe('preview collections', () => {
+  it('adds a memory to the timeline', async () => {
+    const view = await render(withProviders(<MemoriesContent />));
+    await fireEvent.press(view.getByRole('button', { name: 'Add memory' }));
+    await fireEvent.changeText(view.getByLabelText('Memory title'), 'A Sunday walk');
+    await fireEvent.changeText(view.getByLabelText('Add a note'), 'Coffee afterward');
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    expect(view.getByText('A Sunday walk')).toBeTruthy();
+    expect(view.getByText('Coffee afterward')).toBeTruthy();
+  });
+
+  it('keeps a future-dated letter closed', async () => {
+    const view = await render(withProviders(<LettersContent />));
+    await fireEvent.press(view.getByRole('button', { name: 'Write a letter' }));
+    await fireEvent.changeText(view.getByLabelText('Letter title'), 'Later');
+    await fireEvent.changeText(view.getByLabelText('Your letter'), 'A note');
+    await fireEvent.changeText(view.getByLabelText('Open on (optional, YYYY-MM-DD)'), '9999-12-31');
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    expect(view.getByText('Later')).toBeTruthy();
+    expect(view.getByText(/Opens/)).toBeTruthy();
+    expect(view.queryByText('A note')).toBeNull();
+  });
+
+  it('validates and edits a memory', async () => {
+    const view = await render(withProviders(<MemoriesContent />));
+    await fireEvent.press(view.getByRole('button', { name: 'Add memory' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    expect(view.getByText('Add a title to continue.')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }));
+    await fireEvent.press(view.getByRole('button', { name: 'View' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Edit' }));
+    await fireEvent.changeText(view.getByLabelText('Memory title'), 'Our walk');
+    await fireEvent.changeText(view.getByLabelText('Memory date (YYYY-MM-DD)'), '2026-02-30');
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }));
+    expect(view.getByText('Enter a valid date in YYYY-MM-DD format.')).toBeTruthy();
+    await fireEvent.changeText(view.getByLabelText('Memory date (YYYY-MM-DD)'), '2026-02-28');
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }));
+    expect(view.getByText('Our walk')).toBeTruthy();
+    expect(view.getByText('Changes saved in this preview.')).toBeTruthy();
+  });
+
+  it('validates a letter and opens the reader', async () => {
+    const view = await render(withProviders(<LettersContent />));
+    await fireEvent.press(view.getByRole('button', { name: 'Write a letter' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    expect(view.getByText('Add a title to continue.')).toBeTruthy();
+    await fireEvent.changeText(view.getByLabelText('Letter title'), 'For you');
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    expect(view.getByText('Write a letter before saving.')).toBeTruthy();
+    await fireEvent.changeText(view.getByLabelText('Your letter'), 'A little note');
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    const readers = view.getAllByRole('button', { name: 'Read letter' });
+    await fireEvent.press(readers[0]!);
+    expect(view.getByText('A little note')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Close' }));
+    expect(view.queryByText('A little note')).toBeNull();
+  });
+});
+

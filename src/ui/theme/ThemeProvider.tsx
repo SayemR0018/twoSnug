@@ -1,12 +1,16 @@
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { colorsFor, type ColorScheme, type ThemeColors } from '@/src/ui/theme/tokens';
+import { colorsFor, type ColorScheme, type ThemeColors, type ThemeVariant } from '@/src/ui/theme/tokens';
+import { useHydrated } from '@/src/ui/useHydrated';
 
 type ThemeContextValue = {
   scheme: ColorScheme;
   colors: ThemeColors;
+  variant: ThemeVariant;
+  setVariant: (variant: ThemeVariant) => void;
+  setScheme: (scheme: ColorScheme) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -18,8 +22,11 @@ type AppThemeProviderProps = {
 
 export function AppThemeProvider({ scheme, children }: AppThemeProviderProps) {
   const system = useColorScheme();
-  const resolved: ColorScheme = scheme ?? (system === 'dark' ? 'dark' : 'light');
-  const colors = colorsFor(resolved);
+  const [selectedScheme, setScheme] = useState<ColorScheme | undefined>(scheme);
+  const [variant, setVariant] = useState<ThemeVariant>('rose');
+  const mounted = useHydrated();
+  const resolved: ColorScheme = selectedScheme ?? (mounted && system === 'dark' ? 'dark' : 'light');
+  const colors = useMemo(() => colorsFor(resolved, variant), [resolved, variant]);
 
   const navigationTheme = useMemo(() => {
     const base = resolved === 'dark' ? DarkTheme : DefaultTheme;
@@ -37,7 +44,10 @@ export function AppThemeProvider({ scheme, children }: AppThemeProviderProps) {
     };
   }, [colors, resolved]);
 
-  const value = useMemo(() => ({ scheme: resolved, colors }), [colors, resolved]);
+  const value = useMemo(
+    () => ({ scheme: resolved, colors, variant, setVariant, setScheme }),
+    [colors, resolved, variant],
+  );
 
   return (
     <ThemeContext.Provider value={value}>

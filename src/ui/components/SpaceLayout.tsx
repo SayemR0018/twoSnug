@@ -1,0 +1,158 @@
+import { useRouter, type Href } from 'expo-router';
+import { createContext, useCallback, useContext, useEffect, useRef, type ComponentRef } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Avatar, Copy, Icon, row, type IconName } from '@/src/ui/components/Primitives';
+import { useResponsiveWidth } from '@/src/ui/components/useResponsiveWidth';
+import { ViewBoundary } from '@/src/ui/components/ViewBoundary';
+import { usePreviewText } from '@/src/ui/i18n/preview';
+import { useTheme } from '@/src/ui/theme/ThemeProvider';
+import { layout, touch } from '@/src/ui/theme/tokens';
+
+export type Section = 'home' | 'chat' | 'memories' | 'letters' | 'us';
+const ScrollContext = createContext<() => void>(() => {});
+export const useSpaceScroll = () => useContext(ScrollContext);
+const destinations: { key: Section; href: Href; icon: IconName }[] = [
+  { key: 'home', href: '/', icon: 'home' },
+  { key: 'chat', href: '/chat', icon: 'chat' },
+  { key: 'memories', href: '/memories', icon: 'memories' },
+  { key: 'letters', href: '/letters', icon: 'letters' },
+  { key: 'us', href: '/us', icon: 'us' },
+];
+
+function Brand() {
+  const { colors } = useTheme();
+  const t = usePreviewText();
+  return <View style={[row, s.brand]}>
+    <View accessibilityElementsHidden style={s.mark}>
+      <View style={[s.markOne, { borderColor: colors.primary }]} />
+      <View style={[s.markTwo, { borderColor: colors.primary }]} />
+    </View>
+    <Copy kind="heading" color={colors.primary}>{t('brand')}</Copy>
+  </View>;
+}
+
+function Navigation({ active, mobile }: { active: Section; mobile: boolean }) {
+  const { colors } = useTheme();
+  const t = usePreviewText();
+  const router = useRouter();
+  return <View style={mobile ? s.mobileNav : s.nav}>
+    {destinations.map(({ key, href, icon }) => {
+      const selected = key === active;
+      const color = selected ? colors.primary : colors.muted;
+      return <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected }}
+        onPress={() => router.navigate(href)}
+        style={({ pressed }) => [mobile ? s.mobileItem : s.navItem, {
+          backgroundColor: selected && !mobile ? colors.soft : 'transparent', opacity: pressed ? 0.7 : 1,
+        }]}>
+        <Icon name={icon} color={color} size={mobile ? 22 : 21} />
+        <Copy kind="small" color={color} style={{ fontWeight: selected ? '600' : '400', fontSize: mobile ? 11 : 15 }}>{t(key)}</Copy>
+      </Pressable>;
+    })}
+  </View>;
+}
+
+export function SpaceLayout({ active, children }: { active: Section; children: React.ReactNode }) {
+  const width = useResponsiveWidth();
+  const desktop = width >= layout.desktop;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pendingEnd = useRef(false);
+  const scrollToEnd = useCallback(() => {
+    pendingEnd.current = true;
+    requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: false }));
+  }, []);
+  useEffect(() => {
+    if (active === 'chat') scrollToEnd();
+    else {
+      pendingEnd.current = false;
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [active, scrollToEnd]);
+  const { colors } = useTheme();
+  const t = usePreviewText();
+  return <SafeAreaView edges={['top', 'bottom']} style={[s.root, { backgroundColor: colors.background }]}>
+    {desktop ? <View style={[s.sidebar, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+      <Brand />
+      <View style={s.sideNav}>
+        <Copy kind="label" muted style={s.navLabel}>{t('navigation')}</Copy>
+        <Navigation active={active} mobile={false} />
+      </View>
+      <View style={s.sideFooter}>
+        <View style={[s.previewBox, { backgroundColor: colors.soft }]}>
+          <Copy kind="small" color={colors.primary}>{t('preview')}</Copy>
+          <Copy kind="small" muted>{t('sampleNotice')}</Copy>
+        </View>
+        <Copy kind="small" muted>{t('tagline')}</Copy>
+      </View>
+    </View> : null}
+    <KeyboardAvoidingView style={s.main} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[s.topbar, { borderColor: colors.line, backgroundColor: colors.surface }]}>
+        {desktop ? <View style={[row, s.crumb]}>
+          <Copy kind="small" muted>{t('workspace')}</Copy>
+          <Copy kind="small" muted>/</Copy>
+          <Copy kind="small" color={colors.primary}>{t(active)}</Copy>
+        </View> : <Brand />}
+        <View style={[row, s.topRight]}>
+          {desktop ? <View style={[s.badge, { backgroundColor: colors.soft }]}>
+            <Copy kind="small" color={colors.primary}>{t('preview')}</Copy>
+          </View> : null}
+          <Avatar name={t('self')} size={36} />
+        </View>
+      </View>
+      <ScrollView key={active} ref={scrollRef} style={s.scroll} contentContainerStyle={[s.scrollContent, { paddingHorizontal: width >= 1100 ? 38 : desktop ? 22 : 18 }]}
+        keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        onContentSizeChange={() => {
+          if (active === 'chat' && pendingEnd.current) {
+            pendingEnd.current = false;
+            scrollRef.current?.scrollToEnd({ animated: false });
+          }
+        }}>
+        <ScrollContext.Provider value={scrollToEnd}><View style={s.content}>
+          <ViewBoundary key={active}>{children}</ViewBoundary>
+        </View></ScrollContext.Provider>
+      </ScrollView>
+      {!desktop ? <View style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.line }}>
+        <Navigation active={active} mobile />
+      </View> : null}
+    </KeyboardAvoidingView>
+  </SafeAreaView>;
+}
+
+export function PageHeading({ title, subtitle, action }: { title: string; subtitle: string; action?: React.ReactNode }) {
+  return <View style={s.pageHeading}>
+    <View style={s.headingText}>
+      <Copy kind="title" header>{title}</Copy>
+      <Copy muted>{subtitle}</Copy>
+    </View>
+    {action}
+  </View>;
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, flexDirection: 'row' },
+  sidebar: { width: layout.sidebar, borderRightWidth: 1, paddingHorizontal: 20, paddingTop: 27, paddingBottom: 22 },
+  brand: { gap: 10 },
+  mark: { width: 36, height: 32 },
+  markOne: { position: 'absolute', width: 23, height: 23, borderRadius: 12, borderWidth: 2.5, top: 3, left: 1 },
+  markTwo: { position: 'absolute', width: 23, height: 23, borderRadius: 12, borderWidth: 2.5, top: 7, left: 12 },
+  sideNav: { marginTop: 55, gap: 12 },
+  navLabel: { paddingHorizontal: 12 },
+  nav: { gap: 5 },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 48, paddingHorizontal: 13, borderRadius: 13 },
+  sideFooter: { marginTop: 'auto', gap: 17 },
+  previewBox: { padding: 15, borderRadius: 16, gap: 5 },
+  main: { flex: 1, minWidth: 0 },
+  topbar: { minHeight: 68, borderBottomWidth: 1, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  crumb: { gap: 10 },
+  topRight: { gap: 12 },
+  badge: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
+  scroll: { flex: 1 },
+  scrollContent: { paddingTop: 30, paddingBottom: 40, alignItems: 'center' },
+  content: { width: '100%', maxWidth: layout.content, gap: 24 },
+  mobileNav: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 5 },
+  mobileItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: touch.minTarget },
+  pageHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
+  headingText: { gap: 5, flexShrink: 1 },
+});
+

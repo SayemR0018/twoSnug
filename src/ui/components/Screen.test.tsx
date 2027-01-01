@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react-native';
 
-import HomeScreen from '@/app/(tabs)/index';
+import { HomeContent } from '@/src/features/space/Home';
+import { PreviewProvider } from '@/src/features/preview/PreviewProvider';
 import { I18nProvider } from '@/src/ui/i18n';
 import { AppThemeProvider } from '@/src/ui/theme/ThemeProvider';
 
@@ -8,7 +9,7 @@ function renderHome(locale: 'en' | 'bn') {
   return render(
     <AppThemeProvider scheme="light">
       <I18nProvider locale={locale}>
-        <HomeScreen />
+        <PreviewProvider><HomeContent /></PreviewProvider>
       </I18nProvider>
     </AppThemeProvider>,
   );
@@ -17,7 +18,11 @@ function renderHome(locale: 'en' | 'bn') {
 describe('HomeScreen', () => {
   it('renders the Bangla title and empty state for a Bangla locale', async () => {
     const view = await renderHome('bn');
-    expect(view.getByRole('header', { name: 'ঘর' })).toBeTruthy();
-    expect(view.getByText('এখনো কিছু নেই')).toBeTruthy();
+    expect(view.getByRole('header', { name: 'আমাদের জায়গা' })).toBeTruthy();
+    expect(view.getByText('জলের ধারে এক বিকেল')).toBeTruthy();
   });
 });
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useRouter: () => ({ navigate: jest.fn() }),
+}));
