@@ -29,7 +29,7 @@ npm run ios
 npm run typecheck
 npm run lint
 npm run test -- --runInBand
-npx expo export --platform web
+node node_modules/expo/bin/cli export --platform web
 ~~~
 
-See [frontend verification and scope](docs/frontend-preview.md), [design decisions](docs/adr/0002-frontend-preview.md) and [product research](docs/product/competitor-research.md).
+See [frontend verification and scope](docs/frontend-preview.md), [deployment preparation](docs/deployment.md), [design decisions](docs/adr/0002-frontend-preview.md) and [product research](docs/product/competitor-research.md).

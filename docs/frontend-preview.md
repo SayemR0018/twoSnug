@@ -18,13 +18,19 @@ Run the following with the existing dependencies.
 npm run typecheck
 npm run lint
 npm run test -- --runInBand
-npx expo export --platform web
+node node_modules/expo/bin/cli export --platform web
 ~~~
 
 Tests cover navigation at mobile, tablet and desktop widths, localized home content, theme contrast, message interactions, memory editing and letter validation and opening dates. Browser preview checks supplement automated tests. Physical-device keyboard behavior, screen-reader experience and native builds require device testing.
 
-The frontend passed TypeScript, ESLint and 20 Jest tests across 8 suites. The production web export completed for the initial frontend phase. Browser review included 390, 800 and 1280 pixel widths, light and dark appearance, Bangla settings, the letter reader, stationery picker and walkthrough navigation.
+The frontend passed TypeScript, ESLint and 24 Jest tests across 8 suites. The production web export completed. Browser review included 390, 800 and 1280 pixel widths, the memory detail journey, light and dark appearance, Bangla settings, the letter reader, stationery picker and walkthrough navigation.
+
+Memory entries are ordered by date, with newer entries first on the same day. Opening a memory or letter moves to its focused view. Saving a conversation message to memories preserves its text and prevents duplicate saves in the session.
 
 ## Subsequent work
 
 Connect the approved account and pairing flows and implement durable storage and delivery in the relevant future phases. Add media workflows and complete native accessibility and device verification before treating the app as ready for release.
+
+## Deferred requirements
+
+Security implementation and auditing, authentication and authorization implementation and testing, dependency installation or upgrades, and tasks requiring unavailable credentials or external services remain deferred. Existing configurations and routes are preserved. These requirements are outside the current preview verification.
