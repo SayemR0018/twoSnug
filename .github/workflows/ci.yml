@@ -16,4 +16,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run test
+      - run: npm run test -- --runInBand
+      - run: node node_modules/expo/bin/cli export --platform web
+        env:
+          EXPO_NO_TELEMETRY: '1'

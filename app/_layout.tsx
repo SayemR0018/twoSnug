@@ -6,10 +6,13 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { I18nProvider } from '@/src/ui/i18n';
 import { AppThemeProvider } from '@/src/ui/theme/ThemeProvider';
 import { fonts } from '@/src/ui/theme/tokens';
+import { PreviewProvider } from '@/src/features/preview/PreviewProvider';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -29,21 +32,27 @@ export default function RootLayout() {
     }
   }, [loaded]);
 
-  if (error) {
+  if (error && Platform.OS !== 'web') {
     throw error;
   }
 
-  if (!loaded) {
+  if (!loaded && Platform.OS !== 'web') {
     return null;
   }
 
   return (
+    <SafeAreaProvider>
     <AppThemeProvider>
       <I18nProvider>
+        <PreviewProvider>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+          <Stack.Screen name="+not-found" options={{ headerShown: false }} />
         </Stack>
+        </PreviewProvider>
       </I18nProvider>
     </AppThemeProvider>
+    </SafeAreaProvider>
   );
 }

@@ -1,7 +1,5 @@
-import { Screen } from '@/src/ui/components/Screen';
-import { useI18n } from '@/src/ui/i18n';
+import { UsContent } from '@/src/features/space/Us';
 
 export default function UsScreen() {
-  const { t } = useI18n();
-  return <Screen title={t('tabs.us')} state="empty" />;
+  return <UsContent />;
 }

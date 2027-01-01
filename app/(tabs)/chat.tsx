@@ -1,7 +1,5 @@
-import { Screen } from '@/src/ui/components/Screen';
-import { useI18n } from '@/src/ui/i18n';
+import { ChatContent } from '@/src/features/space/Chat';
 
 export default function ChatScreen() {
-  const { t } = useI18n();
-  return <Screen title={t('tabs.chat')} state="empty" />;
+  return <ChatContent inSpaceLayout />;
 }

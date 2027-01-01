@@ -10,6 +10,7 @@ describe('theme contrast', () => {
     expect(contrastRatio(colors.text, colors.surface)).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
     expect(contrastRatio(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
     expect(contrastRatio(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
+    expect(contrastRatio(colors.error, colors.errorSoft)).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
   });
 
   it('keeps the spec accent and refuses white text on the light accent', () => {

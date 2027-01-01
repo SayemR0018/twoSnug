@@ -1,8 +1,9 @@
 import { getLocales } from 'expo-localization';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import { bn } from '@/src/ui/i18n/bn';
 import { en } from '@/src/ui/i18n/en';
+import { useHydrated } from '@/src/ui/useHydrated';
 
 export const catalogs = { en, bn } as const;
 
@@ -23,6 +24,10 @@ export function resolveLocale(languageCode: string | null | undefined): Locale {
   return 'en';
 }
 
+export function formatNumber(value: number, locale: Locale) {
+  return new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-US').format(value);
+}
+
 export function deviceLocale(): Locale {
   const [locale] = getLocales();
   return resolveLocale(locale?.languageCode);
@@ -40,6 +45,7 @@ export function translate(locale: Locale, path: MessagePath): string {
 
 type I18nContextValue = {
   locale: Locale;
+  setLocale: (locale: Locale) => void;
   t: (path: MessagePath) => string;
 };
 
@@ -51,10 +57,13 @@ type I18nProviderProps = {
 };
 
 export function I18nProvider({ locale, children }: I18nProviderProps) {
-  const resolved = locale ?? deviceLocale();
+  const [selected, updateLocale] = useState<Locale | undefined>(locale);
+  const hydrated = useHydrated();
+  const resolved = selected ?? (hydrated ? deviceLocale() : 'en');
   const value = useMemo<I18nContextValue>(
     () => ({
       locale: resolved,
+      setLocale: updateLocale,
       t: (path) => translate(resolved, path),
     }),
     [resolved],
