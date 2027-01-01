@@ -12,5 +12,6 @@ const sections: Record<string, Section> = {
 
 export default function SpaceRoutes() {
   const pathname = usePathname();
+  if (pathname === '/chat') return <Slot />;
   return <SpaceLayout active={sections[pathname] ?? 'home'}><Slot /></SpaceLayout>;
 }

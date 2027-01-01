@@ -5,11 +5,15 @@ export type Memory = { id: number; title: string; note: string; date: string; sa
 export type LetterDecoration = 'rose' | 'dusk' | 'sage' | 'sand';
 export type Letter = { id: number; title: string; body: string; openOn?: string; decoration?: LetterDecoration; sample?: boolean };
 export type LetterDraft = { title: string; body: string; openOn?: string; decoration: LetterDecoration };
+type ChatDraft = { text: string; reply?: string };
 type PreviewState = {
   displayName: string;
   setDisplayName: (name: string) => void;
   letterDraft: LetterDraft | null;
   setLetterDraft: (draft: LetterDraft | null) => void;
+  getChatDraft: () => ChatDraft;
+  updateChatDraft: (draft: Partial<ChatDraft>) => void;
+  clearChatDraft: () => void;
   messages: Message[];
   memories: Memory[];
   letters: Letter[];
@@ -50,6 +54,12 @@ export function sortMemories(items: Memory[]) {
 export function PreviewProvider({ children }: { children: ReactNode }) {
   const [displayName, setDisplayName] = useState('');
   const [letterDraft, setLetterDraft] = useState<LetterDraft | null>(null);
+  const chatDraft = useRef<ChatDraft>({ text: '' });
+  const getChatDraft = useCallback(() => chatDraft.current, []);
+  const updateChatDraft = useCallback((draft: Partial<ChatDraft>) => {
+    chatDraft.current = { ...chatDraft.current, ...draft };
+  }, []);
+  const clearChatDraft = useCallback(() => { chatDraft.current = { text: '' }; }, []);
   const nextMessageId = useRef(3);
   const nextMemoryId = useRef(2);
   const [messages, setMessages] = useState<Message[]>([
@@ -92,9 +102,9 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
     setLetters((items) => [{ id: (items[0]?.id ?? 0) + 1, title, body, openOn, decoration }, ...items]);
   }, []);
   const value = useMemo(() => ({
-    displayName, setDisplayName, letterDraft, setLetterDraft, messages, memories, letters,
+    displayName, setDisplayName, letterDraft, setLetterDraft, getChatDraft, updateChatDraft, clearChatDraft, messages, memories, letters,
     addMessage, toggleReaction, deleteMessage, addMemory, saveMessageMemory, updateMemory, addLetter,
-  }), [displayName, letterDraft, messages, memories, letters, addMessage, toggleReaction,
+  }), [displayName, letterDraft, getChatDraft, updateChatDraft, clearChatDraft, messages, memories, letters, addMessage, toggleReaction,
     deleteMessage, addMemory, saveMessageMemory, updateMemory, addLetter]);
 
   return (

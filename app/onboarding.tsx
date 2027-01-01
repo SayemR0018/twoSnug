@@ -5,12 +5,14 @@ import { StyleSheet, View } from 'react-native';
 import { FirstLetterDraft } from '@/src/features/space/FirstLetterDraft';
 import { Action, Card, Copy, Icon, row } from '@/src/ui/components/Primitives';
 import { SpaceLayout } from '@/src/ui/components/SpaceLayout';
+import { formatNumber, useI18n } from '@/src/ui/i18n';
 import { usePreviewText } from '@/src/ui/i18n/preview';
 import { useTheme } from '@/src/ui/theme/ThemeProvider';
 
 export default function OnboardingScreen() {
   const t = usePreviewText();
   const { colors } = useTheme();
+  const { locale } = useI18n();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const steps = [
@@ -22,7 +24,7 @@ export default function OnboardingScreen() {
   ];
   return <SpaceLayout active="us">
     <Card style={s.card}>
-      <Copy kind="small" muted>{t('setupProgress')} · {step + 1} / {steps.length}</Copy>
+      <Copy kind="small" muted>{t('setupProgress')} · {formatNumber(step + 1, locale)} / {formatNumber(steps.length, locale)}</Copy>
       <View accessibilityLabel={t('setupProgress')} accessibilityValue={{ min: 1, max: steps.length, now: step + 1 }}
         accessibilityRole="progressbar" style={[row, s.progress]}>
         {steps.map((_, index) => <View key={index} style={[s.segment, {

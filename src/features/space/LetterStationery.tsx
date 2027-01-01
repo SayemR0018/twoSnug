@@ -20,6 +20,17 @@ export function StationeryMark({ design }: { design: LetterDecoration }) {
   </View>;
 }
 
+export function LetterCover({ design }: { design: LetterDecoration }) {
+  const { scheme } = useTheme();
+  const colors = colorsFor(scheme, design);
+  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    style={[s.cover, { backgroundColor: colors.soft }]}>
+    <View style={[s.coverRing, s.coverFirst, { borderColor: colors.primary }]} />
+    <View style={[s.coverRing, s.coverSecond, { borderColor: colors.primary }]} />
+    <View style={[s.coverRule, { backgroundColor: colors.primary }]} />
+  </View>;
+}
+
 function StationeryOption({ design, label, selected, onPress }: {
   design: LetterDecoration; label: string; selected: boolean; onPress: () => void;
 }) {
@@ -49,7 +60,7 @@ export function StationeryPicker({ value, onChange }: {
         selected={value === design} onPress={() => onChange(design)} />)}
     </View>
     <Copy kind="label" muted>{t('stationeryPreview')}</Copy>
-    <StationeryMark design={value} />
+    <LetterCover design={value} />
   </View>;
 }
 
@@ -58,6 +69,11 @@ const s = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { borderWidth: 1, borderRadius: 14, padding: 5, paddingRight: 12, minHeight: 48, gap: 7 },
   mark: { width: 62, height: 42, borderRadius: 10, overflow: 'hidden', position: 'relative' },
+  cover: { width: '100%', height: 116, overflow: 'hidden', position: 'relative' },
+  coverRing: { position: 'absolute', width: 66, height: 66, borderRadius: 36, borderWidth: 1.5, top: 19 },
+  coverFirst: { left: '39%' },
+  coverSecond: { left: '49%' },
+  coverRule: { position: 'absolute', width: 110, height: 1, top: 94, left: '36%' },
   circle: { position: 'absolute', width: 22, height: 22, borderWidth: 1.5, borderRadius: 12, top: 7 },
   rose: {},
   dusk: { borderRadius: 4, transform: [{ rotate: '45deg' }] },

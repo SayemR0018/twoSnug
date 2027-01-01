@@ -28,7 +28,8 @@ describe('dashboard preview', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Update preview' }));
     expect(view.getByText('A new conversation')).toBeTruthy();
     expect(view.getByText('A new memory')).toBeTruthy();
-    expect(view.getByText('For later')).toBeTruthy();
+    expect(view.getByText('A letter for later')).toBeTruthy();
+    expect(view.queryByText('For later')).toBeNull();
     expect(view.queryByText('Hidden until later')).toBeNull();
   });
 });

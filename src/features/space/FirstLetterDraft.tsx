@@ -27,13 +27,13 @@ export function FirstLetterDraft() {
     {editing ? <>
       <LabeledField label={t('letterName')} value={title} onChangeText={(value) => { setTitle(value); setInvalid(false); }} />
       <LabeledField label={t('letterText')} value={body} multiline onChangeText={(value) => { setBody(value); setInvalid(false); }} />
-      {invalid ? <Feedback>{t('draftRequired')}</Feedback> : null}
+      {invalid ? <Feedback tone="error">{t('draftRequired')}</Feedback> : null}
       <View style={s.actions}>
         <Action label={t('saveDraft')} onPress={save} />
         <Action secondary label={t('cancel')} onPress={() => setEditing(false)} />
       </View>
     </> : <Action secondary label={letterDraft ? t('continueDraft') : t('draftFirst')} icon="edit" onPress={start} />}
-    {saved ? <Feedback>{t('draftSaved')}</Feedback> : null}
+    {saved ? <Feedback tone="success">{t('draftSaved')}</Feedback> : null}
   </View>;
 }
 

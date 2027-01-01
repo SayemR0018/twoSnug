@@ -12,6 +12,8 @@ export const palette = {
     soft: '#F4E8EF',
     hero: '#58324F',
     heroText: '#FFF5EC',
+    error: '#862F31',
+    errorSoft: '#FBE8E5',
   },
   dark: {
     background: '#17131A',
@@ -26,6 +28,8 @@ export const palette = {
     soft: '#39293B',
     hero: '#493047',
     heroText: '#FFF5EC',
+    error: '#FFB4A9',
+    errorSoft: '#442827',
   },
 } as const;
 
@@ -76,8 +80,8 @@ export const illustration = {
 } as const;
 
 export const layout = {
-  sidebar: 190,
-  desktop: 720,
+  sidebar: 216,
+  desktop: 960,
   content: 1120,
 } as const;
 

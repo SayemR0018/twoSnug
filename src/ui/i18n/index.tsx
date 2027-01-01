@@ -24,6 +24,10 @@ export function resolveLocale(languageCode: string | null | undefined): Locale {
   return 'en';
 }
 
+export function formatNumber(value: number, locale: Locale) {
+  return new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-US').format(value);
+}
+
 export function deviceLocale(): Locale {
   const [locale] = getLocales();
   return resolveLocale(locale?.languageCode);

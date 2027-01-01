@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import { displayDate, localDate, usePreview } from '@/src/features/preview/PreviewProvider';
 import { letterLabels, memoryLabels, messageLabel } from '@/src/features/preview/previewLabels';
 import { Action, Avatar, Card, Copy, Icon, row } from '@/src/ui/components/Primitives';
-import { PageHeading } from '@/src/ui/components/SpaceLayout';
 import { HeroArt, Landscape } from '@/src/ui/components/Visuals';
 import { useResponsiveWidth } from '@/src/ui/components/useResponsiveWidth';
 import { usePreviewText } from '@/src/ui/i18n/preview';
@@ -19,8 +18,9 @@ export function HomeContent() {
   const { displayName, messages, memories, letters } = usePreview();
   const { locale } = useI18n();
   const width = useResponsiveWidth();
-  const wide = width >= layout.desktop;
-  const large = width >= 1100;
+  const contentWidth = width - (width >= layout.desktop ? layout.sidebar : 0);
+  const wide = contentWidth >= 650;
+  const large = contentWidth >= 900;
   const last = messages[messages.length - 1];
   const memory = memories[0];
   const letter = letters[0];
@@ -28,20 +28,19 @@ export function HomeContent() {
   const letterLocked = !!letter?.openOn && letter.openOn > localDate();
 
   return <>
-    <PageHeading title={t('homeTitle')} subtitle={t('greeting')} />
     <View style={[s.hero, { backgroundColor: colors.hero }, !wide && s.heroNarrow]}>
       <View style={s.heroText}>
         {!wide ? <View style={s.mobileHeroTop}>
-          <Copy kind="label" color={colors.heroText}>{t('heroKicker')}</Copy>
+          <Copy kind="label" color={colors.heroText}>{t('greeting')}</Copy>
           <HeroArt mini />
-        </View> : <Copy kind="label" color={colors.heroText}>{t('heroKicker')}</Copy>}
+        </View> : <Copy kind="label" color={colors.heroText}>{t('greeting')}</Copy>}
         <Copy kind="hero" header color={colors.heroText}>{t('heroTitle')}</Copy>
         <Copy color={colors.heroText} style={s.heroBody}>{t('heroBody')}</Copy>
         <Action inverse label={t('openChat')} icon="arrow" onPress={() => router.navigate('/chat')} />
       </View>
       {wide ? <HeroArt compact={!large} /> : null}
     </View>
-    <View style={[s.columns, width >= 1000 && s.columnsWide]}>
+    <View style={[s.columns, contentWidth >= 800 && s.columnsWide]}>
       <View style={s.column}>
         <View style={s.section}>
           <Copy kind="heading" header>{t('recent')}</Copy>
@@ -84,7 +83,7 @@ export function HomeContent() {
         <Icon name="letters" color={colors.primary} size={26} />
       </View>
       <View style={s.letterText}>
-        <Copy kind="heading" numberOfLines={2}>{letterContent?.title ?? t('letterSection')}</Copy>
+        <Copy kind="heading" numberOfLines={2}>{letterLocked ? t('letterWaiting') : letterContent?.title ?? t('letterSection')}</Copy>
         <Copy kind="small" muted numberOfLines={2}>{letterLocked && letter?.openOn
           ? t('opens') + ' ' + displayDate(letter.openOn, locale)
           : letterContent?.body ?? t('emptyBody')}</Copy>

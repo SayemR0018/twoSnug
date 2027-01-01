@@ -5,10 +5,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { usePreview } from '@/src/features/preview/PreviewProvider';
 import { Action, Avatar, Card, Copy, Feedback, Icon, LabeledField, row } from '@/src/ui/components/Primitives';
 import { PageHeading } from '@/src/ui/components/SpaceLayout';
-import { useI18n } from '@/src/ui/i18n';
+import { useResponsiveWidth } from '@/src/ui/components/useResponsiveWidth';
+import { formatNumber, useI18n } from '@/src/ui/i18n';
 import { usePreviewText } from '@/src/ui/i18n/preview';
 import { useTheme } from '@/src/ui/theme/ThemeProvider';
-import { colorsFor, type ThemeVariant } from '@/src/ui/theme/tokens';
+import { colorsFor, layout, type ThemeVariant } from '@/src/ui/theme/tokens';
 
 const variants: ThemeVariant[] = ['rose', 'dusk', 'sage', 'sand'];
 
@@ -17,6 +18,10 @@ export function UsContent() {
   const { colors, scheme, setScheme, variant, setVariant } = useTheme();
   const { locale, setLocale } = useI18n();
   const router = useRouter();
+  const width = useResponsiveWidth();
+  const contentWidth = width - (width >= layout.desktop ? layout.sidebar : 0);
+  const panelsWide = contentWidth >= 800;
+  const panelStyle = panelsWide ? [s.card, s.half] : s.card;
   const { displayName, setDisplayName, messages, memories, letters } = usePreview();
   const [accountInfo, setAccountInfo] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -37,7 +42,7 @@ export function UsContent() {
       {editingProfile ? <>
         <LabeledField label={t('displayName')} value={name} maxLength={40}
           onChangeText={(value) => { setName(value); setProfileError(false); }} />
-        {profileError ? <Feedback>{t('nameRequired')}</Feedback> : null}
+        {profileError ? <Feedback tone="error">{t('nameRequired')}</Feedback> : null}
         <View style={s.options}>
           <Action label={t('saveChanges')} onPress={() => {
             if (!name.trim()) { setProfileError(true); return; }
@@ -48,7 +53,7 @@ export function UsContent() {
       </> : <Action secondary label={t('editProfile')} icon="edit" onPress={() => {
         setName(displayName); setEditingProfile(true); setProfileSaved(false);
       }} />}
-      {profileSaved ? <Feedback>{t('profileSaved')}</Feedback> : null}
+      {profileSaved ? <Feedback tone="success">{t('profileSaved')}</Feedback> : null}
     </Card>
     <Card style={s.card}>
       <Copy kind="heading" header>{t('spaceOverview')}</Copy>
@@ -59,10 +64,11 @@ export function UsContent() {
           ['memoryCount', memories.length, '/memories'],
           ['letterCount', letters.length, '/letters'],
         ] as const).map(([label, count, path]) => <Action key={label} secondary
-          label={t(label) + ' · ' + count} icon="arrow" onPress={() => router.navigate(path)} />)}
+          label={t(label) + ' · ' + formatNumber(count, locale)} icon="arrow" onPress={() => router.navigate(path)} />)}
       </View>
     </Card>
-    <Card style={s.card}>
+    <View style={[s.panels, panelsWide && s.panelsWide]}>
+    <Card style={panelStyle}>
       <Copy kind="heading" header>{t('appearance')}</Copy>
       <Copy muted>{t('appearanceBody')}</Copy>
       <View style={s.options}>
@@ -83,28 +89,32 @@ export function UsContent() {
         })}
       </View>
     </Card>
-    <Card style={s.card}>
+    <Card style={panelStyle}>
       <Copy kind="heading" header>{t('language')}</Copy>
       <View style={s.options}>
         <Action label={t('english')} selected={locale === 'en'} secondary={locale !== 'en'} onPress={() => setLocale('en')} />
         <Action label={t('bangla')} selected={locale === 'bn'} secondary={locale !== 'bn'} onPress={() => setLocale('bn')} />
       </View>
     </Card>
-    <Card style={s.card}>
-      <Copy kind="heading">{t('onboarding')}</Copy>
+    <Card style={panelStyle}>
+      <Copy kind="heading" header>{t('onboarding')}</Copy>
       <Copy muted>{t('onboardingBody')}</Copy>
       <Action secondary label={t('exploreSetup')} icon="arrow" onPress={() => router.push('/onboarding')} />
     </Card>
-    <Card style={s.card}>
-      <Copy kind="heading">{t('accountSettings')}</Copy>
+    <Card style={panelStyle}>
+      <Copy kind="heading" header>{t('accountSettings')}</Copy>
       <Action secondary label={accountInfo ? t('close') : t('accountDetails')} onPress={() => setAccountInfo(!accountInfo)} />
       {accountInfo ? <Copy muted>{t('accountPreview')}</Copy> : null}
     </Card>
+    </View>
   </>;
 }
 
 const s = StyleSheet.create({
   card: { padding: 22, gap: 12 },
+  panels: { gap: 16 },
+  panelsWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
+  half: { width: '48%' },
   gap: { gap: 14 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatch: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -81,6 +81,8 @@ describe('preview collections', () => {
   it('validates a letter and opens the reader', async () => {
     const view = await render(withProviders(<LettersContent />));
     await fireEvent.press(view.getByRole('button', { name: 'Write a letter' }));
+    expect(view.queryByText('For a quiet morning')).toBeNull();
+    expect(view.queryByText('COLLECTION')).toBeNull();
     await fireEvent.press(view.getByRole('button', { name: 'Save' }));
     expect(view.getByText('Add a title to continue.')).toBeTruthy();
     await fireEvent.changeText(view.getByLabelText('Letter title'), 'For you');

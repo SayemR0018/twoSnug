@@ -1,5 +1,5 @@
 import { useRouter, type Href } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -75,7 +75,7 @@ function ProfileShortcut({ name }: { name: string }) {
   </Pressable>;
 }
 
-export function SpaceLayout({ active, children }: { active: Section; children: React.ReactNode }) {
+export function SpaceLayout({ active, children, footer }: { active: Section; children: ReactNode; footer?: ReactNode }) {
   const width = useResponsiveWidth();
   const desktop = width >= layout.desktop;
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -88,12 +88,9 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
   }, []);
   useEffect(() => {
-    if (active === 'chat') scrollToEnd();
-    else {
-      pendingEnd.current = false;
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-    }
-  }, [active, scrollToEnd]);
+    pendingEnd.current = false;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [active]);
   const { colors } = useTheme();
   const t = usePreviewText();
   const { displayName } = usePreview();
@@ -134,10 +131,16 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
             scrollRef.current?.scrollToEnd({ animated: false });
           }
         }}>
-        <ScrollContext.Provider value={scrollToEnd}><TopScrollContext.Provider value={scrollToTop}><View style={s.content}>
-          <ViewBoundary key={active}>{children}</ViewBoundary>
-        </View></TopScrollContext.Provider></ScrollContext.Provider>
+        <ScrollContext.Provider value={scrollToEnd}>
+          <TopScrollContext.Provider value={scrollToTop}>
+            <View style={s.content}><ViewBoundary key={active}>{children}</ViewBoundary></View>
+          </TopScrollContext.Provider>
+        </ScrollContext.Provider>
       </ScrollView>
+      {footer ? <View style={[s.footer, { backgroundColor: colors.surface, borderColor: colors.line,
+        paddingHorizontal: width >= 1100 ? 38 : desktop ? 22 : 18 }]}>
+        <ScrollContext.Provider value={scrollToEnd}>{footer}</ScrollContext.Provider>
+      </View> : null}
       {!desktop ? <View style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.line }}>
         <Navigation active={active} mobile />
       </View> : null}
@@ -146,7 +149,9 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
 }
 
 export function PageHeading({ title, subtitle, action }: { title: string; subtitle: string; action?: React.ReactNode }) {
-  return <View style={s.pageHeading}>
+  const width = useResponsiveWidth();
+  const stacked = width < 600;
+  return <View style={[s.pageHeading, stacked && s.stackedHeading]}>
     <View style={s.headingText}>
       <Copy kind="title" header>{title}</Copy>
       <Copy muted>{subtitle}</Copy>
@@ -174,12 +179,14 @@ const s = StyleSheet.create({
   topRight: { gap: 12 },
   badge: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
   scroll: { flex: 1 },
+  footer: { borderTopWidth: 1, paddingVertical: 12, alignItems: 'center' },
   scrollContent: { paddingTop: 30, paddingBottom: 40, alignItems: 'center' },
   content: { width: '100%', maxWidth: layout.content, gap: 24 },
   mobileNav: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 5 },
   mobileItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: touch.minTarget, borderWidth: 2, borderRadius: 10 },
   profileShortcut: { minWidth: touch.minTarget, minHeight: touch.minTarget, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: 24 },
   pageHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
+  stackedHeading: { flexDirection: 'column', alignItems: 'flex-start', gap: 10 },
   headingText: { gap: 5, flexShrink: 1 },
 });
 

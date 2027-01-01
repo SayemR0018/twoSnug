@@ -16,9 +16,9 @@ function renderHome(locale: 'en' | 'bn') {
 }
 
 describe('HomeScreen', () => {
-  it('renders the Bangla title and empty state for a Bangla locale', async () => {
+  it('renders the Bangla dashboard and sample memory', async () => {
     const view = await renderHome('bn');
-    expect(view.getByRole('header', { name: 'আমাদের জায়গা' })).toBeTruthy();
+    expect(view.getByRole('header', { name: 'আমাদের ছোট্ট জায়গা।' })).toBeTruthy();
     expect(view.getByText('জলের ধারে এক বিকেল')).toBeTruthy();
   });
 });

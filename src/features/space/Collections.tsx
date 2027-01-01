@@ -3,14 +3,16 @@ import { StyleSheet, View } from 'react-native';
 
 import { displayDate, localDate, usePreview, validDate, type LetterDecoration, type Memory } from '@/src/features/preview/PreviewProvider';
 import { letterLabels, memoryLabels } from '@/src/features/preview/previewLabels';
-import { StationeryMark, StationeryPicker } from '@/src/features/space/LetterStationery';
+import { LetterCover, StationeryMark, StationeryPicker } from '@/src/features/space/LetterStationery';
 import { Action, Card, Copy, Feedback, Icon, LabeledField } from '@/src/ui/components/Primitives';
 import { Reveal } from '@/src/ui/components/Reveal';
 import { PageHeading, useSpaceScrollToTop } from '@/src/ui/components/SpaceLayout';
+import { useResponsiveWidth } from '@/src/ui/components/useResponsiveWidth';
 import { Landscape } from '@/src/ui/components/Visuals';
 import { useI18n } from '@/src/ui/i18n';
 import { usePreviewText } from '@/src/ui/i18n/preview';
 import { useTheme } from '@/src/ui/theme/ThemeProvider';
+import { fonts } from '@/src/ui/theme/tokens';
 
 type MemoryForm = { id?: number; title: string; note: string; date: string };
 type FormError = 'requiredTitle' | 'requiredBody' | 'invalidDate' | 'draftRequired';
@@ -56,7 +58,7 @@ export function MemoriesContent() {
   return <>
     <PageHeading title={t('memoriesTitle')} subtitle={t('memoriesBody')}
       action={!form && !detail ? <Action label={t('addMemory')} icon="plus" onPress={() => start()} /> : undefined} />
-    {notice ? <Feedback>{t(notice)}</Feedback> : null}
+    {notice ? <Feedback tone="success">{t(notice)}</Feedback> : null}
     {form ? <Card style={s.form}>
       <Copy kind="heading" header>{form.id === undefined ? t('addMemory') : t('editMemory')}</Copy>
       <LabeledField label={t('memoryName')} value={form.title}
@@ -65,7 +67,7 @@ export function MemoriesContent() {
         onChangeText={(note) => setForm({ ...form, note })} />
       <LabeledField label={t('memoryDate')} value={form.date} autoCapitalize="none"
         onChangeText={(date) => { setForm({ ...form, date }); setError(undefined); }} />
-      {error ? <Feedback>{t(error)}</Feedback> : null}
+      {error ? <Feedback tone="error">{t(error)}</Feedback> : null}
       <View style={s.actions}>
         <Action label={form.id === undefined ? t('save') : t('saveChanges')} onPress={save} />
         <Action secondary label={t('cancel')} onPress={() => {
@@ -111,6 +113,7 @@ export function LettersContent() {
   const scrollToTop = useSpaceScrollToTop();
   const { locale } = useI18n();
   const { colors } = useTheme();
+  const width = useResponsiveWidth();
   const { letters, addLetter, letterDraft, setLetterDraft } = usePreview();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState('');
@@ -149,19 +152,21 @@ export function LettersContent() {
   const reading = letters.find((letter) => letter.id === opened && (!letter.openOn || letter.openOn <= today));
   return <>
     <PageHeading title={t('lettersTitle')} subtitle={t('lettersBody')}
-      action={!editing && !letterDraft ? <Action label={t('writeLetter')} icon="edit" onPress={start} /> : undefined} />
-    {saved ? <Feedback>{t('letterSaved')}</Feedback> : null}
-    {draftSaved ? <Feedback>{t('draftSaved')}</Feedback> : null}
+      action={!editing && !reading && !letterDraft ? <Action label={t('writeLetter')} icon="edit" onPress={start} /> : undefined} />
+    {saved ? <Feedback tone="success">{t('letterSaved')}</Feedback> : null}
+    {draftSaved ? <Feedback tone="success">{t('draftSaved')}</Feedback> : null}
     {editing ? <Card style={s.form}>
       <Copy kind="heading" header>{t('writeLetter')}</Copy>
       <LabeledField label={t('letterName')} value={title}
         onChangeText={(value) => { setTitle(value); setError(undefined); }} />
-      <LabeledField label={t('letterText')} value={body} multiline style={s.letterInput}
+      <LabeledField label={t('letterText')} value={body} multiline style={[s.letterInput, {
+        fontFamily: locale === 'bn' ? fonts.bangla : fonts.heading,
+      }]}
         onChangeText={(value) => { setBody(value); setError(undefined); }} />
       <LabeledField label={t('openDate')} value={date} autoCapitalize="none"
         onChangeText={(value) => { setDate(value); setError(undefined); }} />
       <StationeryPicker value={decoration} onChange={setDecoration} />
-      {error ? <Feedback>{t(error)}</Feedback> : null}
+      {error ? <Feedback tone="error">{t(error)}</Feedback> : null}
       <View style={s.actions}>
         <Action label={t('save')} onPress={save} />
         <Action secondary label={t('saveDraft')} onPress={saveDraft} />
@@ -188,31 +193,34 @@ export function LettersContent() {
       <View style={[s.readerRule, { backgroundColor: colors.line }]} />
       <Copy style={s.readerBody}>{letterLabels(reading, t).body}</Copy>
       <Action secondary label={t('close')} icon="back" onPress={() => { setOpened(undefined); scrollToTop(); }} />
-    </Card></Reveal> : <Copy kind="label" muted>{t('collection')}</Copy>}
-    {!reading && (letters.length ? letters.map((letter) => {
+    </Card></Reveal> : !editing ? <Copy kind="label" muted>{t('collection')}</Copy> : null}
+    {!reading && !editing && (letters.length ? <View style={s.grid}>{letters.map((letter) => {
       const locked = !!letter.openOn && letter.openOn > today;
       const labels = letterLabels(letter, t);
-      return <Card key={letter.id} style={s.letter}>
-        <StationeryMark design={letter.decoration ?? 'rose'} />
-        <Copy kind="heading" header>{labels.title}</Copy>
-        {letter.openOn ? <Copy kind="small" muted>{t('opens')} {displayDate(letter.openOn, locale)}</Copy> : null}
-        {!locked ? <Action secondary label={t('read')} onPress={() => { setOpened(letter.id); scrollToTop(); }} /> : null}
+      return <Card key={letter.id} style={width >= 600 ? s.letterTile : s.letterMobile}>
+        <LetterCover design={letter.decoration ?? 'rose'} />
+        <View style={s.details}>
+          <Copy kind="heading" header>{labels.title}</Copy>
+          {letter.openOn ? <Copy kind="small" muted>{t('opens')} {displayDate(letter.openOn, locale)}</Copy> : null}
+          {!locked ? <Action secondary label={t('read')} onPress={() => { setOpened(letter.id); scrollToTop(); }} /> : null}
+        </View>
       </Card>;
-    }) : <Card style={s.form}><Copy muted>{t('emptyBody')}</Copy>
+    })}</View> : <Card style={s.form}><Copy muted>{t('emptyBody')}</Copy>
       {!letterDraft ? <Action label={t('noLetters')} onPress={start} /> : null}</Card>)}
   </>;
 }
 
 const s = StyleSheet.create({
-  form: { padding: 20, gap: 14 },
+  form: { padding: 20, gap: 14, width: '100%', maxWidth: 720, alignSelf: 'flex-start' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   tile: { flexGrow: 1, flexBasis: 270, maxWidth: 520 },
   details: { padding: 20, gap: 10 },
   detailCard: { width: '100%', maxWidth: 680 },
   textCover: { height: 158, alignItems: 'center', justifyContent: 'center' },
-  letter: { padding: 24, gap: 12, maxWidth: 720, width: '100%' },
-  letterInput: { minHeight: 140, textAlignVertical: 'top' },
+  letterTile: { flexGrow: 1, flexBasis: 270, maxWidth: 520 },
+  letterMobile: { width: '100%' },
+  letterInput: { minHeight: 160, fontSize: 18, lineHeight: 28, textAlignVertical: 'top' },
   reader: { padding: 28, gap: 18, width: '100%', maxWidth: 720 },
   readerRule: { height: 1, width: '100%' },
   readerBody: { fontSize: 18, lineHeight: 30 },

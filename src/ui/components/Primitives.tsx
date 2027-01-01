@@ -73,7 +73,8 @@ export function Copy({ children, kind = 'body', muted = false, color, style, hea
   const fontFamily = locale === 'bn' ? (heading ? fonts.banglaHeading : fonts.bangla) : (heading ? fonts.heading : fonts.ui);
   return (
     <Text accessibilityRole={header ? 'header' : undefined} numberOfLines={numberOfLines}
-      style={[s[kind], { fontFamily, color: color ?? (muted ? colors.muted : colors.text) }, style]}>
+      style={[s[kind], locale === 'bn' && kind === 'label' && s.banglaLabel,
+        { fontFamily, color: color ?? (muted ? colors.muted : colors.text) }, style]}>
       {children}
     </Text>
   );
@@ -98,11 +99,26 @@ export function Action({ label, onPress, icon, secondary = false, style, inverse
 
 export function Field(props: TextInputProps) {
   const { colors } = useTheme();
+  const { locale } = useI18n();
   const [focused, setFocused] = useState(false);
   return <TextInput placeholderTextColor={colors.muted} {...props}
     onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
     onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
-    style={[s.field, { color: colors.text, backgroundColor: colors.background, borderColor: focused ? colors.primary : colors.line }, props.style]} />;
+    style={[s.field, { fontFamily: locale === 'bn' ? fonts.bangla : fonts.ui, color: colors.text,
+      backgroundColor: colors.background, borderColor: focused ? colors.primary : colors.line }, props.style]} />;
+}
+
+export function TextAction({ label, onPress, selected, disabled = false }: {
+  label: string; onPress: () => void; selected?: boolean; disabled?: boolean;
+}) {
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
+    style={({ pressed }) => [s.textAction, { borderColor: focused ? colors.primary : 'transparent',
+      backgroundColor: pressed || selected ? colors.soft : 'transparent' }]}>
+    <Copy kind="small" color={disabled ? colors.muted : colors.primary}>{label}</Copy>
+  </Pressable>;
 }
 
 export function LabeledField({ label, ...props }: TextInputProps & { label: string }) {
@@ -112,10 +128,14 @@ export function LabeledField({ label, ...props }: TextInputProps & { label: stri
   </View>;
 }
 
-export function Feedback({ children }: { children: string }) {
+export function Feedback({ children, tone = 'info' }: { children: string; tone?: 'info' | 'error' | 'success' }) {
   const { colors } = useTheme();
-  return <View accessibilityLiveRegion="polite" style={[s.feedback, { backgroundColor: colors.soft }]}>
-    <Copy kind="small" color={colors.primary}>{children}</Copy>
+  const color = tone === 'error' ? colors.error : colors.primary;
+  return <View accessibilityLiveRegion="polite" style={[s.feedback, {
+    backgroundColor: tone === 'error' ? colors.errorSoft : colors.soft,
+  }]}>
+    {tone === 'success' ? <Icon name="check" color={color} size={18} /> : null}
+    <Copy kind="small" color={color} style={s.feedbackText}>{children}</Copy>
   </View>;
 }
 
@@ -142,10 +162,13 @@ const s = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 24 },
   small: { fontSize: 14, lineHeight: 21 },
   label: { fontSize: 11, lineHeight: 17, letterSpacing: 1.7 },
+  banglaLabel: { letterSpacing: 0 },
   strong: { fontWeight: '600' },
+  textAction: { minHeight: touch.minTarget, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 12, borderWidth: 1 },
   action: { minHeight: touch.minTarget, paddingHorizontal: 18, borderRadius: 24, borderWidth: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'flex-start' },
   field: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 16 },
   card: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
-  feedback: { borderRadius: 12, padding: 12 },
+  feedback: { borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  feedbackText: { flexShrink: 1 },
 });
 
