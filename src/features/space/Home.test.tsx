@@ -15,7 +15,7 @@ function PreviewUpdates() {
   const { addMessage, addMemory, addLetter } = usePreview();
   return <Action label="Update preview" onPress={() => {
     addMessage('A new conversation');
-    addMemory('A new memory', 'A note', '2026-01-12');
+    addMemory('A new memory', 'A note', '2026-12-12');
     addLetter('For later', 'Hidden until later', '9999-12-31');
   }} />;
 }

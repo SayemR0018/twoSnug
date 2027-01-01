@@ -6,7 +6,7 @@ import { letterLabels, memoryLabels } from '@/src/features/preview/previewLabels
 import { StationeryMark, StationeryPicker } from '@/src/features/space/LetterStationery';
 import { Action, Card, Copy, Feedback, Icon, LabeledField } from '@/src/ui/components/Primitives';
 import { Reveal } from '@/src/ui/components/Reveal';
-import { PageHeading } from '@/src/ui/components/SpaceLayout';
+import { PageHeading, useSpaceScrollToTop } from '@/src/ui/components/SpaceLayout';
 import { Landscape } from '@/src/ui/components/Visuals';
 import { useI18n } from '@/src/ui/i18n';
 import { usePreviewText } from '@/src/ui/i18n/preview';
@@ -25,6 +25,7 @@ function MemoryArtwork({ memory }: { memory: Memory }) {
 
 export function MemoriesContent() {
   const t = usePreviewText();
+  const scrollToTop = useSpaceScrollToTop();
   const { locale } = useI18n();
   const { memories, addMemory, updateMemory } = usePreview();
   const [form, setForm] = useState<MemoryForm>();
@@ -37,6 +38,7 @@ export function MemoriesContent() {
     const labels = memory ? memoryLabels(memory, t) : undefined;
     setForm({ id: memory?.id, title: labels?.title ?? '', note: labels?.note ?? '', date: memory?.date ?? localDate() });
     setSelected(undefined); setError(undefined); setNotice(undefined);
+    scrollToTop();
   };
   const save = () => {
     if (!form) return;
@@ -49,11 +51,11 @@ export function MemoriesContent() {
       addMemory(form.title.trim(), form.note.trim(), form.date);
       setNotice('memoryAdded');
     }
-    setForm(undefined); setError(undefined);
+    setForm(undefined); setError(undefined); scrollToTop();
   };
   return <>
     <PageHeading title={t('memoriesTitle')} subtitle={t('memoriesBody')}
-      action={!form ? <Action label={t('addMemory')} icon="plus" onPress={() => start()} /> : undefined} />
+      action={!form && !detail ? <Action label={t('addMemory')} icon="plus" onPress={() => start()} /> : undefined} />
     {notice ? <Feedback>{t(notice)}</Feedback> : null}
     {form ? <Card style={s.form}>
       <Copy kind="heading" header>{form.id === undefined ? t('addMemory') : t('editMemory')}</Copy>
@@ -66,7 +68,9 @@ export function MemoriesContent() {
       {error ? <Feedback>{t(error)}</Feedback> : null}
       <View style={s.actions}>
         <Action label={form.id === undefined ? t('save') : t('saveChanges')} onPress={save} />
-        <Action secondary label={t('cancel')} onPress={() => { setForm(undefined); setError(undefined); }} />
+        <Action secondary label={t('cancel')} onPress={() => {
+          setSelected(form.id); setForm(undefined); setError(undefined); scrollToTop();
+        }} />
       </View>
     </Card> : null}
     {detail ? <Card style={s.detailCard}>
@@ -75,35 +79,36 @@ export function MemoriesContent() {
         <Copy kind="label" muted>{t('memoryDetails')}</Copy>
         <Copy kind="heading" header>{memoryLabels(detail, t).title}</Copy>
         <Copy kind="small" muted>{displayDate(detail.date, locale)}</Copy>
-        <Copy>{memoryLabels(detail, t).note}</Copy>
+        {memoryLabels(detail, t).note ? <Copy>{memoryLabels(detail, t).note}</Copy> : null}
         <View style={s.actions}>
           <Action label={t('edit')} icon="edit" onPress={() => start(detail)} />
-          <Action secondary label={t('close')} onPress={() => setSelected(undefined)} />
+          <Action secondary label={t('backToMemories')} icon="back" onPress={() => { setSelected(undefined); scrollToTop(); }} />
         </View>
       </View>
     </Card> : null}
-    <Copy kind="label" muted>{t('timeline')}</Copy>
-    {memories.length ? <View style={s.grid}>
+    {!form && !detail ? <Copy kind="label" muted>{t('timeline')}</Copy> : null}
+    {!form && !detail && (memories.length ? <View style={s.grid}>
       {memories.map((memory) => <Card key={memory.id} style={s.tile}>
         <MemoryArtwork memory={memory} />
         <View style={s.details}>
           <Copy kind="label" muted>{displayDate(memory.date, locale)}</Copy>
           <Copy kind="heading" header>{memoryLabels(memory, t).title}</Copy>
-          <Copy muted>{memoryLabels(memory, t).note}</Copy>
+          {memoryLabels(memory, t).note ? <Copy muted numberOfLines={3}>{memoryLabels(memory, t).note}</Copy> : null}
           <Action secondary label={t('view')} icon="arrow" onPress={() => {
-            setSelected(memory.id); setForm(undefined); setNotice(undefined);
+            setSelected(memory.id); setForm(undefined); setNotice(undefined); scrollToTop();
           }} />
         </View>
       </Card>)}
     </View> : <Card style={s.form}>
       <Copy muted>{t('emptyBody')}</Copy>
       <Action label={t('noMemories')} icon="plus" onPress={() => start()} />
-    </Card>}
+    </Card>)}
   </>;
 }
 
 export function LettersContent() {
   const t = usePreviewText();
+  const scrollToTop = useSpaceScrollToTop();
   const { locale } = useI18n();
   const { colors } = useTheme();
   const { letters, addLetter, letterDraft, setLetterDraft } = usePreview();
@@ -121,7 +126,7 @@ export function LettersContent() {
     setTitle(letterDraft?.title ?? ''); setBody(letterDraft?.body ?? '');
     setDate(letterDraft?.openOn ?? ''); setDecoration(letterDraft?.decoration ?? 'rose');
     setError(undefined); setEditing(true); setSaved(false); setDraftSaved(false);
-    setOpened(undefined); setDiscarding(false);
+    setOpened(undefined); setDiscarding(false); scrollToTop();
   };
   const save = () => {
     if (!title.trim()) { setError('requiredTitle'); return; }
@@ -129,10 +134,10 @@ export function LettersContent() {
     if (date && !validDate(date)) { setError('invalidDate'); return; }
     addLetter(title.trim(), body.trim(), date || undefined, decoration);
     setLetterDraft(null);
-    setTitle(''); setBody(''); setDate(''); setDecoration('rose'); setError(undefined); setEditing(false); setSaved(true);
+    setTitle(''); setBody(''); setDate(''); setDecoration('rose'); setError(undefined); setEditing(false); setSaved(true); scrollToTop();
   };
   const cancel = () => {
-    setEditing(false); setTitle(''); setBody(''); setDate(''); setDecoration('rose'); setError(undefined);
+    setEditing(false); setTitle(''); setBody(''); setDate(''); setDecoration('rose'); setError(undefined); scrollToTop();
   };
   const saveDraft = () => {
     if (!title.trim() && !body.trim()) { setError('draftRequired'); return; }
@@ -182,7 +187,7 @@ export function LettersContent() {
       <Copy kind="title" header>{letterLabels(reading, t).title}</Copy>
       <View style={[s.readerRule, { backgroundColor: colors.line }]} />
       <Copy style={s.readerBody}>{letterLabels(reading, t).body}</Copy>
-      <Action secondary label={t('close')} icon="back" onPress={() => setOpened(undefined)} />
+      <Action secondary label={t('close')} icon="back" onPress={() => { setOpened(undefined); scrollToTop(); }} />
     </Card></Reveal> : <Copy kind="label" muted>{t('collection')}</Copy>}
     {!reading && (letters.length ? letters.map((letter) => {
       const locked = !!letter.openOn && letter.openOn > today;
@@ -191,7 +196,7 @@ export function LettersContent() {
         <StationeryMark design={letter.decoration ?? 'rose'} />
         <Copy kind="heading" header>{labels.title}</Copy>
         {letter.openOn ? <Copy kind="small" muted>{t('opens')} {displayDate(letter.openOn, locale)}</Copy> : null}
-        {!locked ? <Action secondary label={t('read')} onPress={() => setOpened(letter.id)} /> : null}
+        {!locked ? <Action secondary label={t('read')} onPress={() => { setOpened(letter.id); scrollToTop(); }} /> : null}
       </Card>;
     }) : <Card style={s.form}><Copy muted>{t('emptyBody')}</Copy>
       {!letterDraft ? <Action label={t('noLetters')} onPress={start} /> : null}</Card>)}

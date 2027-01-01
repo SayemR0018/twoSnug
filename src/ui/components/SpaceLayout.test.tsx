@@ -31,4 +31,13 @@ describe('space navigation', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/letters');
     expect(view.getByRole('tab', { name: 'Home' }).props.accessibilityState.selected).toBe(true);
   });
+
+  it('opens settings from the profile shortcut', async () => {
+    mockNavigate.mockClear();
+    const view = await render(<AppThemeProvider scheme="light"><I18nProvider locale="en">
+      <PreviewProvider><SpaceLayout active="home">{null}</SpaceLayout></PreviewProvider>
+    </I18nProvider></AppThemeProvider>);
+    await fireEvent.press(view.getByRole('button', { name: 'Profile' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/us');
+  });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { displayDate, usePreview } from '@/src/features/preview/PreviewProvider';
@@ -14,16 +14,16 @@ export function ChatContent() {
   const { colors } = useTheme();
   const { locale } = useI18n();
   const scrollToEnd = useSpaceScroll();
-  const { displayName, messages, addMessage, toggleReaction, deleteMessage, addMemory } = usePreview();
+  const { displayName, messages, memories, addMessage, toggleReaction, deleteMessage, saveMessageMemory } = usePreview();
+  const savedMessages = useMemo(() => new Set(memories.map((memory) => memory.sourceMessageId)), [memories]);
   const [draft, setDraft] = useState('');
   const [reply, setReply] = useState<string>();
   const [deleting, setDeleting] = useState<number>();
   const [invalid, setInvalid] = useState(false);
-  const [saved, setSaved] = useState(false);
   const send = () => {
     if (!draft.trim()) { setInvalid(true); return; }
     addMessage(draft.trim(), reply);
-    setDraft(''); setReply(undefined); setInvalid(false); setSaved(false);
+    setDraft(''); setReply(undefined); setInvalid(false);
     scrollToEnd();
   };
   return <>
@@ -39,6 +39,7 @@ export function ChatContent() {
         const date = message.date ? displayDate(message.date, locale) : t('sampleDate');
         const previous = messages[index - 1];
         const previousDate = previous?.date ? displayDate(previous.date, locale) : t('sampleDate');
+        const saved = savedMessages.has(message.id);
         return <View key={message.id} style={s.messageGroup}>
           {index === 0 || date !== previousDate ? <Copy kind="label" muted style={s.date}>{date}</Copy> : null}
           <View style={[s.message, message.author === 'self' && s.self]}>
@@ -58,8 +59,9 @@ export function ChatContent() {
                 onPress={() => toggleReaction(message.id)} style={s.tap}>
                 <Copy kind="small" color={colors.primary}>{t('react')}</Copy>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => { addMemory(text, ''); setSaved(true); }} style={s.tap}>
-                <Copy kind="small" color={colors.primary}>{t('saveMemory')}</Copy>
+              <Pressable accessibilityRole="button" accessibilityState={{ disabled: saved }} disabled={saved}
+                onPress={() => saveMessageMemory(message, text)} style={s.tap}>
+                <Copy kind="small" color={colors.primary}>{saved ? t('memorySaved') : t('saveMemory')}</Copy>
               </Pressable>
               {message.author === 'self' ? <Pressable accessibilityRole="button"
                 onPress={() => setDeleting(message.id)} style={s.tap}>
@@ -77,7 +79,6 @@ export function ChatContent() {
         </View>;
       })}
     </Card>
-    {saved ? <Feedback>{t('memoryAdded')}</Feedback> : null}
     <Card style={s.composer}>
       {reply ? <View style={[row, s.reply]}>
         <View style={{ flex: 1 }}><Copy kind="small" muted>{t('replying')}</Copy><Copy kind="small">{reply}</Copy></View>

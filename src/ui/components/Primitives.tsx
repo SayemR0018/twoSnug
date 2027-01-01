@@ -79,15 +79,16 @@ export function Copy({ children, kind = 'body', muted = false, color, style, hea
   );
 }
 
-export function Action({ label, onPress, icon, secondary = false, style, inverse = false }: {
-  label: string; onPress: () => void; icon?: IconName; secondary?: boolean; style?: ViewStyle; inverse?: boolean;
+export function Action({ label, onPress, icon, secondary = false, style, inverse = false, selected }: {
+  label: string; onPress: () => void; icon?: IconName; secondary?: boolean; style?: ViewStyle; inverse?: boolean; selected?: boolean;
 }) {
   const { colors } = useTheme();
   const foreground = inverse ? colors.hero : secondary ? colors.primary : colors.onPrimary;
   const background = inverse ? colors.heroText : secondary ? colors.soft : colors.primary;
   const [focused, setFocused] = useState(false);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
+      onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
       style={({ pressed }) => [s.action, { backgroundColor: background, borderColor: focused ? foreground : 'transparent', opacity: pressed ? 0.75 : 1 }, style]}>
       <Copy kind="small" color={foreground} style={s.strong}>{label}</Copy>
       {icon ? <Icon name={icon} color={foreground} size={19} /> : null}

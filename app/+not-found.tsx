@@ -1,43 +1,30 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/src/ui/components/Screen';
+import { Action, Card, Copy, Icon } from '@/src/ui/components/Primitives';
 import { useI18n } from '@/src/ui/i18n';
+import { usePreviewText } from '@/src/ui/i18n/preview';
 import { useTheme } from '@/src/ui/theme/ThemeProvider';
-import { fonts, touch } from '@/src/ui/theme/tokens';
 
 export default function NotFoundScreen() {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
+  const preview = usePreviewText();
   const { colors } = useTheme();
-  const uiFont = locale === 'bn' ? fonts.bangla : fonts.ui;
-
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: t('notFound.title'), headerShown: false }} />
-      <Screen title={t('notFound.title')} state="ready" message={t('notFound.body')} />
-      <Link
-        href="/"
-        accessibilityRole="link"
-        style={[styles.link, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.linkText, { color: colors.primary, fontFamily: uiFont }]}>
-          {t('notFound.action')}
-        </Text>
-      </Link>
-    </View>
-  );
+  const router = useRouter();
+  return <View style={[s.screen, { backgroundColor: colors.background }]}>
+    <Card style={s.card}>
+      <View style={[s.mark, { backgroundColor: colors.soft }]}>
+        <Icon name="home" color={colors.primary} size={26} />
+      </View>
+      <Copy kind="title" header>{t('notFound.title')}</Copy>
+      <Copy muted>{t('notFound.body')}</Copy>
+      <Action label={preview('home')} icon="arrow" onPress={() => router.replace('/')} />
+    </Card>
+  </View>;
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  link: {
-    minHeight: touch.minTarget,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  },
-  linkText: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
+const s = StyleSheet.create({
+  screen: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 480, padding: 26, gap: 14 },
+  mark: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

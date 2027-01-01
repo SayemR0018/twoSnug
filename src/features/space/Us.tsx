@@ -67,7 +67,7 @@ export function UsContent() {
       <Copy muted>{t('appearanceBody')}</Copy>
       <View style={s.options}>
         {(['light', 'dark'] as const).map((mode) => <Action key={mode} label={t(mode)}
-          secondary={scheme !== mode} onPress={() => setScheme(mode)} />)}
+          selected={scheme === mode} secondary={scheme !== mode} onPress={() => setScheme(mode)} />)}
       </View>
       <View style={s.options}>
         {variants.map((item) => {
@@ -86,8 +86,8 @@ export function UsContent() {
     <Card style={s.card}>
       <Copy kind="heading" header>{t('language')}</Copy>
       <View style={s.options}>
-        <Action label={t('english')} secondary={locale !== 'en'} onPress={() => setLocale('en')} />
-        <Action label={t('bangla')} secondary={locale !== 'bn'} onPress={() => setLocale('bn')} />
+        <Action label={t('english')} selected={locale === 'en'} secondary={locale !== 'en'} onPress={() => setLocale('en')} />
+        <Action label={t('bangla')} selected={locale === 'bn'} secondary={locale !== 'bn'} onPress={() => setLocale('bn')} />
       </View>
     </Card>
     <Card style={s.card}>

@@ -1,5 +1,5 @@
 import { useRouter, type Href } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useRef, type ComponentRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +14,8 @@ import { layout, touch } from '@/src/ui/theme/tokens';
 export type Section = 'home' | 'chat' | 'memories' | 'letters' | 'us';
 const ScrollContext = createContext<() => void>(() => {});
 export const useSpaceScroll = () => useContext(ScrollContext);
+const TopScrollContext = createContext<() => void>(() => {});
+export const useSpaceScrollToTop = () => useContext(TopScrollContext);
 const destinations: { key: Section; href: Href; icon: IconName }[] = [
   { key: 'home', href: '/', icon: 'home' },
   { key: 'chat', href: '/chat', icon: 'chat' },
@@ -34,24 +36,43 @@ function Brand() {
   </View>;
 }
 
-function Navigation({ active, mobile }: { active: Section; mobile: boolean }) {
+function NavigationItem({ destination, selected, mobile }: {
+  destination: typeof destinations[number]; selected: boolean; mobile: boolean;
+}) {
   const { colors } = useTheme();
   const t = usePreviewText();
   const router = useRouter();
+  const [focused, setFocused] = useState(false);
+  const { key, href, icon } = destination;
+  const color = selected ? colors.primary : colors.muted;
+  return <Pressable accessibilityRole="tab" accessibilityState={{ selected }}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={() => router.navigate(href)}
+    style={({ pressed }) => [mobile ? s.mobileItem : s.navItem, {
+      backgroundColor: selected && !mobile ? colors.soft : 'transparent',
+      borderColor: focused ? colors.primary : 'transparent', opacity: pressed ? 0.7 : 1,
+    }]}>
+    <Icon name={icon} color={color} size={mobile ? 22 : 21} />
+    <Copy kind="small" color={color} style={{ fontWeight: selected ? '600' : '400', fontSize: mobile ? 11 : 15 }}>{t(key)}</Copy>
+  </Pressable>;
+}
+
+function Navigation({ active, mobile }: { active: Section; mobile: boolean }) {
   return <View style={mobile ? s.mobileNav : s.nav}>
-    {destinations.map(({ key, href, icon }) => {
-      const selected = key === active;
-      const color = selected ? colors.primary : colors.muted;
-      return <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected }}
-        onPress={() => router.navigate(href)}
-        style={({ pressed }) => [mobile ? s.mobileItem : s.navItem, {
-          backgroundColor: selected && !mobile ? colors.soft : 'transparent', opacity: pressed ? 0.7 : 1,
-        }]}>
-        <Icon name={icon} color={color} size={mobile ? 22 : 21} />
-        <Copy kind="small" color={color} style={{ fontWeight: selected ? '600' : '400', fontSize: mobile ? 11 : 15 }}>{t(key)}</Copy>
-      </Pressable>;
-    })}
+    {destinations.map((destination) => <NavigationItem key={destination.key} destination={destination}
+      selected={destination.key === active} mobile={mobile} />)}
   </View>;
+}
+
+function ProfileShortcut({ name }: { name: string }) {
+  const { colors } = useTheme();
+  const t = usePreviewText();
+  const router = useRouter();
+  const [focused, setFocused] = useState(false);
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('profile')} onPress={() => router.navigate('/us')}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    style={[s.profileShortcut, { borderColor: focused ? colors.primary : 'transparent' }]}>
+    <Avatar name={name} size={36} />
+  </Pressable>;
 }
 
 export function SpaceLayout({ active, children }: { active: Section; children: React.ReactNode }) {
@@ -62,6 +83,9 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
   const scrollToEnd = useCallback(() => {
     pendingEnd.current = true;
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: false }));
+  }, []);
+  const scrollToTop = useCallback(() => {
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
   }, []);
   useEffect(() => {
     if (active === 'chat') scrollToEnd();
@@ -99,7 +123,7 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
           {desktop ? <View style={[s.badge, { backgroundColor: colors.soft }]}>
             <Copy kind="small" color={colors.primary}>{t('preview')}</Copy>
           </View> : null}
-          <Avatar name={displayName || t('self')} size={36} />
+          <ProfileShortcut name={displayName || t('self')} />
         </View>
       </View>
       <ScrollView key={active} ref={scrollRef} style={s.scroll} contentContainerStyle={[s.scrollContent, { paddingHorizontal: width >= 1100 ? 38 : desktop ? 22 : 18 }]}
@@ -110,9 +134,9 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
             scrollRef.current?.scrollToEnd({ animated: false });
           }
         }}>
-        <ScrollContext.Provider value={scrollToEnd}><View style={s.content}>
+        <ScrollContext.Provider value={scrollToEnd}><TopScrollContext.Provider value={scrollToTop}><View style={s.content}>
           <ViewBoundary key={active}>{children}</ViewBoundary>
-        </View></ScrollContext.Provider>
+        </View></TopScrollContext.Provider></ScrollContext.Provider>
       </ScrollView>
       {!desktop ? <View style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.line }}>
         <Navigation active={active} mobile />
@@ -141,7 +165,7 @@ const s = StyleSheet.create({
   sideNav: { marginTop: 55, gap: 12 },
   navLabel: { paddingHorizontal: 12 },
   nav: { gap: 5 },
-  navItem: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 48, paddingHorizontal: 13, borderRadius: 13 },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 48, paddingHorizontal: 13, borderRadius: 13, borderWidth: 2 },
   sideFooter: { marginTop: 'auto', gap: 17 },
   previewBox: { padding: 15, borderRadius: 16, gap: 5 },
   main: { flex: 1, minWidth: 0 },
@@ -153,7 +177,8 @@ const s = StyleSheet.create({
   scrollContent: { paddingTop: 30, paddingBottom: 40, alignItems: 'center' },
   content: { width: '100%', maxWidth: layout.content, gap: 24 },
   mobileNav: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 5 },
-  mobileItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: touch.minTarget },
+  mobileItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: touch.minTarget, borderWidth: 2, borderRadius: 10 },
+  profileShortcut: { minWidth: touch.minTarget, minHeight: touch.minTarget, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: 24 },
   pageHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
   headingText: { gap: 5, flexShrink: 1 },
 });

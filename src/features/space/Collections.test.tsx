@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import { Text } from 'react-native';
 
-import { PreviewProvider, usePreview } from '@/src/features/preview/PreviewProvider';
+import { PreviewProvider, sortMemories, usePreview } from '@/src/features/preview/PreviewProvider';
 import { LettersContent, MemoriesContent } from '@/src/features/space/Collections';
 import { FirstLetterDraft } from '@/src/features/space/FirstLetterDraft';
 import { I18nProvider } from '@/src/ui/i18n';
@@ -20,6 +20,24 @@ function LetterDesignProbe() {
 }
 
 describe('preview collections', () => {
+  it('orders the timeline by date and then by creation order', () => {
+    const items = [
+      { id: 3, title: 'Earlier', note: '', date: '2025-12-01' },
+      { id: 1, title: 'First', note: '', date: '2026-01-01' },
+      { id: 2, title: 'Second', note: '', date: '2026-01-01' },
+    ];
+    expect(sortMemories(items).map((item) => item.title)).toEqual(['Second', 'First', 'Earlier']);
+    expect(items[0]?.title).toBe('Earlier');
+  });
+
+  it('opens a focused detail view and returns to the gallery', async () => {
+    const view = await render(withProviders(<MemoriesContent />));
+    await fireEvent.press(view.getByRole('button', { name: 'View' }));
+    expect(view.getByText('Memory details')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'View' })).toBeNull();
+    await fireEvent.press(view.getByRole('button', { name: 'Back to memories' }));
+    expect(view.getByRole('button', { name: 'View' })).toBeTruthy();
+  });
   it('adds a memory to the timeline', async () => {
     const view = await render(withProviders(<MemoriesContent />));
     await fireEvent.press(view.getByRole('button', { name: 'Add memory' }));

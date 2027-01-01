@@ -60,6 +60,7 @@ const english = {
   draftRequired: 'Add a title or a few words before saving a draft.', draftLabel: 'Unfinished letter',
   draftFirst: 'Draft a first letter', draftHint: 'You can return to this draft in Letters during the preview.',
   discardDraft: 'Discard draft',
+  backToMemories: 'Back to memories',
 };
 
 type PreviewKey = keyof typeof english;
@@ -123,6 +124,7 @@ const bengali: Record<PreviewKey, string> = {
   draftRequired: 'খসড়া রাখার আগে শিরোনাম বা কিছু কথা লিখুন।', draftLabel: 'অসমাপ্ত চিঠি',
   draftFirst: 'প্রথম চিঠির খসড়া লিখুন', draftHint: 'এই প্রিভিউতে চিঠির পাতায় খসড়াটি আবার খুলতে পারবেন।',
   discardDraft: 'খসড়া বাদ দিন',
+  backToMemories: 'স্মৃতির তালিকায় ফিরুন',
 };
 
 export function usePreviewText() {
