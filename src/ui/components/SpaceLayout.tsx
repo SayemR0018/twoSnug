@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, type Compone
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePreview } from '@/src/features/preview/PreviewProvider';
 import { Avatar, Copy, Icon, row, type IconName } from '@/src/ui/components/Primitives';
 import { useResponsiveWidth } from '@/src/ui/components/useResponsiveWidth';
 import { ViewBoundary } from '@/src/ui/components/ViewBoundary';
@@ -71,6 +72,7 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
   }, [active, scrollToEnd]);
   const { colors } = useTheme();
   const t = usePreviewText();
+  const { displayName } = usePreview();
   return <SafeAreaView edges={['top', 'bottom']} style={[s.root, { backgroundColor: colors.background }]}>
     {desktop ? <View style={[s.sidebar, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <Brand />
@@ -97,7 +99,7 @@ export function SpaceLayout({ active, children }: { active: Section; children: R
           {desktop ? <View style={[s.badge, { backgroundColor: colors.soft }]}>
             <Copy kind="small" color={colors.primary}>{t('preview')}</Copy>
           </View> : null}
-          <Avatar name={t('self')} size={36} />
+          <Avatar name={displayName || t('self')} size={36} />
         </View>
       </View>
       <ScrollView key={active} ref={scrollRef} style={s.scroll} contentContainerStyle={[s.scrollContent, { paddingHorizontal: width >= 1100 ? 38 : desktop ? 22 : 18 }]}

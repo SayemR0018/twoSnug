@@ -53,6 +53,13 @@ const english = {
   spaceOverview: 'Inside your space', overviewBody: 'Items available in this preview session.',
   messageCount: 'Messages', memoryCount: 'Memories', letterCount: 'Letters',
   viewError: 'This view could not be displayed.', retry: 'Try again',
+  stationery: 'Stationery', stationeryHint: 'Choose a design for this letter.', stationeryPreview: 'Stationery preview',
+  editProfile: 'Edit profile', displayName: 'Display name', nameRequired: 'Enter a display name.',
+  profileSaved: 'Profile updated for this preview.',
+  saveDraft: 'Save draft', continueDraft: 'Continue draft', draftSaved: 'Draft saved for this preview.',
+  draftRequired: 'Add a title or a few words before saving a draft.', draftLabel: 'Unfinished letter',
+  draftFirst: 'Draft a first letter', draftHint: 'You can return to this draft in Letters during the preview.',
+  discardDraft: 'Discard draft',
 };
 
 type PreviewKey = keyof typeof english;
@@ -109,6 +116,13 @@ const bengali: Record<PreviewKey, string> = {
   spaceOverview: 'আপনাদের জায়গায়', overviewBody: 'এই প্রিভিউ সেশনে থাকা বিষয়গুলো।',
   messageCount: 'বার্তা', memoryCount: 'স্মৃতি', letterCount: 'চিঠি',
   viewError: 'এই পৃষ্ঠা দেখানো যায়নি।', retry: 'আবার চেষ্টা করুন',
+  stationery: 'চিঠির সাজ', stationeryHint: 'এই চিঠির জন্য একটি নকশা বেছে নিন।', stationeryPreview: 'চিঠির সাজের প্রিভিউ',
+  editProfile: 'প্রোফাইল সম্পাদনা', displayName: 'প্রদর্শিত নাম', nameRequired: 'একটি নাম লিখুন।',
+  profileSaved: 'এই প্রিভিউতে প্রোফাইল বদলানো হয়েছে।',
+  saveDraft: 'খসড়া রাখুন', continueDraft: 'খসড়া চালিয়ে যান', draftSaved: 'এই প্রিভিউতে খসড়া রাখা হয়েছে।',
+  draftRequired: 'খসড়া রাখার আগে শিরোনাম বা কিছু কথা লিখুন।', draftLabel: 'অসমাপ্ত চিঠি',
+  draftFirst: 'প্রথম চিঠির খসড়া লিখুন', draftHint: 'এই প্রিভিউতে চিঠির পাতায় খসড়াটি আবার খুলতে পারবেন।',
+  discardDraft: 'খসড়া বাদ দিন',
 };
 
 export function usePreviewText() {

@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
+import { PreviewProvider } from '@/src/features/preview/PreviewProvider';
 import { SpaceLayout } from '@/src/ui/components/SpaceLayout';
 import { I18nProvider } from '@/src/ui/i18n';
 import { AppThemeProvider } from '@/src/ui/theme/ThemeProvider';
@@ -24,7 +25,7 @@ describe('space navigation', () => {
     mockWidth = width;
     mockNavigate.mockClear();
     const view = await render(<AppThemeProvider scheme="light"><I18nProvider locale="en">
-      <SpaceLayout active="home">{null}</SpaceLayout>
+      <PreviewProvider><SpaceLayout active="home">{null}</SpaceLayout></PreviewProvider>
     </I18nProvider></AppThemeProvider>);
     await fireEvent.press(view.getByRole('tab', { name: 'Letters' }));
     expect(mockNavigate).toHaveBeenCalledWith('/letters');

@@ -16,7 +16,7 @@ export function HomeContent() {
   const t = usePreviewText();
   const { colors } = useTheme();
   const router = useRouter();
-  const { messages, memories, letters } = usePreview();
+  const { displayName, messages, memories, letters } = usePreview();
   const { locale } = useI18n();
   const width = useResponsiveWidth();
   const wide = width >= layout.desktop;
@@ -49,9 +49,9 @@ export function HomeContent() {
         </View>
         {last ? <Card style={s.recentCard}>
           <View style={[row, s.person]}>
-            <Avatar name={last?.author === 'self' ? t('self') : t('partner')} />
+            <Avatar name={last?.author === 'self' ? displayName || t('self') : t('partner')} />
             <View style={s.personText}>
-              <Copy>{last?.author === 'self' ? t('self') : t('partner')}</Copy>
+              <Copy>{last?.author === 'self' ? displayName || t('self') : t('partner')}</Copy>
               <Copy kind="small" muted>{last.date ? displayDate(last.date, locale) : t('sampleDate')}</Copy>
             </View>
           </View>

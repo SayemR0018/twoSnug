@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { usePreview } from '@/src/features/preview/PreviewProvider';
-import { Action, Avatar, Card, Copy, Icon, row } from '@/src/ui/components/Primitives';
+import { Action, Avatar, Card, Copy, Feedback, Icon, LabeledField, row } from '@/src/ui/components/Primitives';
 import { PageHeading } from '@/src/ui/components/SpaceLayout';
 import { useI18n } from '@/src/ui/i18n';
 import { usePreviewText } from '@/src/ui/i18n/preview';
@@ -17,19 +17,38 @@ export function UsContent() {
   const { colors, scheme, setScheme, variant, setVariant } = useTheme();
   const { locale, setLocale } = useI18n();
   const router = useRouter();
-  const { messages, memories, letters } = usePreview();
+  const { displayName, setDisplayName, messages, memories, letters } = usePreview();
   const [accountInfo, setAccountInfo] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [name, setName] = useState('');
+  const [profileError, setProfileError] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
   const names = { rose: t('themeRose'), dusk: t('themeDusk'), sage: t('themeSage'), sand: t('themeSand') };
   return <>
     <PageHeading title={t('usTitle')} subtitle={t('usBody')} />
     <Card style={s.card}>
       <View style={[row, s.gap]}>
-        <Avatar name={t('self')} size={52} />
+        <Avatar name={displayName || t('self')} size={52} />
         <View style={{ flex: 1 }}>
-          <Copy kind="heading">{t('profile')}</Copy>
+          <Copy kind="heading" header>{displayName || t('profile')}</Copy>
           <Copy kind="small" muted>{t('profileBody')} · {t('partner')}</Copy>
         </View>
       </View>
+      {editingProfile ? <>
+        <LabeledField label={t('displayName')} value={name} maxLength={40}
+          onChangeText={(value) => { setName(value); setProfileError(false); }} />
+        {profileError ? <Feedback>{t('nameRequired')}</Feedback> : null}
+        <View style={s.options}>
+          <Action label={t('saveChanges')} onPress={() => {
+            if (!name.trim()) { setProfileError(true); return; }
+            setDisplayName(name.trim()); setEditingProfile(false); setProfileSaved(true);
+          }} />
+          <Action secondary label={t('cancel')} onPress={() => { setEditingProfile(false); setProfileError(false); }} />
+        </View>
+      </> : <Action secondary label={t('editProfile')} icon="edit" onPress={() => {
+        setName(displayName); setEditingProfile(true); setProfileSaved(false);
+      }} />}
+      {profileSaved ? <Feedback>{t('profileSaved')}</Feedback> : null}
     </Card>
     <Card style={s.card}>
       <Copy kind="heading" header>{t('spaceOverview')}</Copy>

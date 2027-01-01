@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { FirstLetterDraft } from '@/src/features/space/FirstLetterDraft';
 import { Action, Card, Copy, Icon, row } from '@/src/ui/components/Primitives';
 import { SpaceLayout } from '@/src/ui/components/SpaceLayout';
 import { usePreviewText } from '@/src/ui/i18n/preview';
@@ -34,6 +35,7 @@ export default function OnboardingScreen() {
       <Copy kind="title" header>{steps[step]?.[0]}</Copy>
       <Copy muted>{steps[step]?.[1]}</Copy>
       <Copy kind="small" muted>{t('previewOnly')}</Copy>
+      {step === 2 ? <FirstLetterDraft /> : null}
       <View style={s.actions}>
         <Action secondary label={step === 0 || step === 4 ? t('setupExit') : t('back')}
           onPress={() => step === 0 || step === 4 ? router.replace('/us') : setStep(step - 1)} />

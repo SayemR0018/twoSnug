@@ -1,7 +1,10 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { PreviewProvider } from '@/src/features/preview/PreviewProvider';
+import { Text } from 'react-native';
+
+import { PreviewProvider, usePreview } from '@/src/features/preview/PreviewProvider';
 import { LettersContent, MemoriesContent } from '@/src/features/space/Collections';
+import { FirstLetterDraft } from '@/src/features/space/FirstLetterDraft';
 import { I18nProvider } from '@/src/ui/i18n';
 import { AppThemeProvider } from '@/src/ui/theme/ThemeProvider';
 
@@ -9,6 +12,11 @@ function withProviders(children: React.ReactNode) {
   return <AppThemeProvider scheme="light"><I18nProvider locale="en">
     <PreviewProvider>{children}</PreviewProvider>
   </I18nProvider></AppThemeProvider>;
+}
+
+function LetterDesignProbe() {
+  const { letters } = usePreview();
+  return <Text>{letters[0]?.decoration ?? 'default'}</Text>;
 }
 
 describe('preview collections', () => {
@@ -67,6 +75,32 @@ describe('preview collections', () => {
     expect(view.getByText('A little note')).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Close' }));
     expect(view.queryByText('A little note')).toBeNull();
+  });
+
+  it('keeps the selected stationery with the saved letter', async () => {
+    const view = await render(withProviders(<><LettersContent /><LetterDesignProbe /></>));
+    await fireEvent.press(view.getByRole('button', { name: 'Write a letter' }));
+    await fireEvent.press(view.getByRole('radio', { name: 'Sage' }));
+    expect(view.getByRole('radio', { name: 'Sage' }).props.accessibilityState.checked).toBe(true);
+    await fireEvent.changeText(view.getByLabelText('Letter title'), 'A note');
+    await fireEvent.changeText(view.getByLabelText('Your letter'), 'For you');
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    expect(view.getByText('sage')).toBeTruthy();
+    await fireEvent.press(view.getAllByRole('button', { name: 'Read letter' })[0]!);
+    expect(view.getByText('For you')).toBeTruthy();
+  });
+
+  it('resumes the first letter draft from the collection', async () => {
+    const view = await render(withProviders(<><FirstLetterDraft /><LettersContent /></>));
+    await fireEvent.press(view.getByRole('button', { name: 'Draft a first letter' }));
+    await fireEvent.changeText(view.getByLabelText('Letter title'), 'First note');
+    await fireEvent.press(view.getByRole('button', { name: 'Save draft' }));
+    await fireEvent.press(view.getAllByRole('button', { name: 'Continue draft' }).at(-1)!);
+    expect(view.getByDisplayValue('First note')).toBeTruthy();
+    await fireEvent.changeText(view.getByLabelText('Your letter'), 'Hello there');
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }));
+    expect(view.getByText('Letter saved in this preview.')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Discard draft' })).toBeNull();
   });
 });
 

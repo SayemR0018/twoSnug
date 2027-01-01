@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { displayDate, localDate, usePreview, validDate, type Memory } from '@/src/features/preview/PreviewProvider';
+import { displayDate, localDate, usePreview, validDate, type LetterDecoration, type Memory } from '@/src/features/preview/PreviewProvider';
 import { letterLabels, memoryLabels } from '@/src/features/preview/previewLabels';
+import { StationeryMark, StationeryPicker } from '@/src/features/space/LetterStationery';
 import { Action, Card, Copy, Feedback, Icon, LabeledField } from '@/src/ui/components/Primitives';
 import { Reveal } from '@/src/ui/components/Reveal';
 import { PageHeading } from '@/src/ui/components/SpaceLayout';
@@ -12,7 +13,7 @@ import { usePreviewText } from '@/src/ui/i18n/preview';
 import { useTheme } from '@/src/ui/theme/ThemeProvider';
 
 type MemoryForm = { id?: number; title: string; note: string; date: string };
-type FormError = 'requiredTitle' | 'requiredBody' | 'invalidDate';
+type FormError = 'requiredTitle' | 'requiredBody' | 'invalidDate' | 'draftRequired';
 
 function MemoryArtwork({ memory }: { memory: Memory }) {
   const { colors } = useTheme();
@@ -105,32 +106,47 @@ export function LettersContent() {
   const t = usePreviewText();
   const { locale } = useI18n();
   const { colors } = useTheme();
-  const { letters, addLetter } = usePreview();
+  const { letters, addLetter, letterDraft, setLetterDraft } = usePreview();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [date, setDate] = useState('');
+  const [decoration, setDecoration] = useState<LetterDecoration>('rose');
   const [error, setError] = useState<FormError>();
   const [opened, setOpened] = useState<number>();
   const [saved, setSaved] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const start = () => {
+    setTitle(letterDraft?.title ?? ''); setBody(letterDraft?.body ?? '');
+    setDate(letterDraft?.openOn ?? ''); setDecoration(letterDraft?.decoration ?? 'rose');
+    setError(undefined); setEditing(true); setSaved(false); setDraftSaved(false);
+    setOpened(undefined); setDiscarding(false);
+  };
   const save = () => {
     if (!title.trim()) { setError('requiredTitle'); return; }
     if (!body.trim()) { setError('requiredBody'); return; }
     if (date && !validDate(date)) { setError('invalidDate'); return; }
-    addLetter(title.trim(), body.trim(), date || undefined);
-    setTitle(''); setBody(''); setDate(''); setError(undefined); setEditing(false); setSaved(true);
+    addLetter(title.trim(), body.trim(), date || undefined, decoration);
+    setLetterDraft(null);
+    setTitle(''); setBody(''); setDate(''); setDecoration('rose'); setError(undefined); setEditing(false); setSaved(true);
   };
   const cancel = () => {
-    setEditing(false); setTitle(''); setBody(''); setDate(''); setError(undefined);
+    setEditing(false); setTitle(''); setBody(''); setDate(''); setDecoration('rose'); setError(undefined);
+  };
+  const saveDraft = () => {
+    if (!title.trim() && !body.trim()) { setError('draftRequired'); return; }
+    if (date && !validDate(date)) { setError('invalidDate'); return; }
+    setLetterDraft({ title, body, openOn: date || undefined, decoration });
+    cancel(); setDraftSaved(true);
   };
   const today = localDate();
   const reading = letters.find((letter) => letter.id === opened && (!letter.openOn || letter.openOn <= today));
   return <>
     <PageHeading title={t('lettersTitle')} subtitle={t('lettersBody')}
-      action={!editing ? <Action label={t('writeLetter')} icon="edit" onPress={() => {
-        setEditing(true); setSaved(false); setOpened(undefined);
-      }} /> : undefined} />
+      action={!editing && !letterDraft ? <Action label={t('writeLetter')} icon="edit" onPress={start} /> : undefined} />
     {saved ? <Feedback>{t('letterSaved')}</Feedback> : null}
+    {draftSaved ? <Feedback>{t('draftSaved')}</Feedback> : null}
     {editing ? <Card style={s.form}>
       <Copy kind="heading" header>{t('writeLetter')}</Copy>
       <LabeledField label={t('letterName')} value={title}
@@ -139,13 +155,29 @@ export function LettersContent() {
         onChangeText={(value) => { setBody(value); setError(undefined); }} />
       <LabeledField label={t('openDate')} value={date} autoCapitalize="none"
         onChangeText={(value) => { setDate(value); setError(undefined); }} />
+      <StationeryPicker value={decoration} onChange={setDecoration} />
       {error ? <Feedback>{t(error)}</Feedback> : null}
       <View style={s.actions}>
         <Action label={t('save')} onPress={save} />
+        <Action secondary label={t('saveDraft')} onPress={saveDraft} />
         <Action secondary label={t('cancel')} onPress={cancel} />
       </View>
     </Card> : null}
+    {letterDraft && !editing && !reading ? <Card style={s.form}>
+      <StationeryMark design={letterDraft.decoration} />
+      <Copy kind="label" muted>{t('draftLabel')}</Copy>
+      <Copy kind="heading">{letterDraft.title || t('draftLabel')}</Copy>
+      <View style={s.actions}>
+        <Action label={t('continueDraft')} onPress={start} />
+        <Action secondary label={t('discardDraft')} onPress={() => setDiscarding(true)} />
+      </View>
+      {discarding ? <View style={s.actions}>
+        <Action label={t('discardDraft')} onPress={() => { setLetterDraft(null); setDiscarding(false); setDraftSaved(false); }} />
+        <Action secondary label={t('cancel')} onPress={() => setDiscarding(false)} />
+      </View> : null}
+    </Card> : null}
     {reading ? <Reveal><Card style={s.reader}>
+      <StationeryMark design={reading.decoration ?? 'rose'} />
       <Copy kind="label" muted>{t('letterReading')}</Copy>
       <Copy kind="title" header>{letterLabels(reading, t).title}</Copy>
       <View style={[s.readerRule, { backgroundColor: colors.line }]} />
@@ -156,13 +188,13 @@ export function LettersContent() {
       const locked = !!letter.openOn && letter.openOn > today;
       const labels = letterLabels(letter, t);
       return <Card key={letter.id} style={s.letter}>
-        <View style={s.letterIcon}><Icon name="letters" color={colors.primary} size={26} /></View>
+        <StationeryMark design={letter.decoration ?? 'rose'} />
         <Copy kind="heading" header>{labels.title}</Copy>
         {letter.openOn ? <Copy kind="small" muted>{t('opens')} {displayDate(letter.openOn, locale)}</Copy> : null}
         {!locked ? <Action secondary label={t('read')} onPress={() => setOpened(letter.id)} /> : null}
       </Card>;
     }) : <Card style={s.form}><Copy muted>{t('emptyBody')}</Copy>
-      <Action label={t('noLetters')} onPress={() => { setEditing(true); setSaved(false); }} /></Card>)}
+      {!letterDraft ? <Action label={t('noLetters')} onPress={start} /> : null}</Card>)}
   </>;
 }
 
@@ -175,7 +207,6 @@ const s = StyleSheet.create({
   detailCard: { width: '100%', maxWidth: 680 },
   textCover: { height: 158, alignItems: 'center', justifyContent: 'center' },
   letter: { padding: 24, gap: 12, maxWidth: 720, width: '100%' },
-  letterIcon: { alignSelf: 'flex-start' },
   letterInput: { minHeight: 140, textAlignVertical: 'top' },
   reader: { padding: 28, gap: 18, width: '100%', maxWidth: 720 },
   readerRule: { height: 1, width: '100%' },

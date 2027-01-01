@@ -14,7 +14,7 @@ export function ChatContent() {
   const { colors } = useTheme();
   const { locale } = useI18n();
   const scrollToEnd = useSpaceScroll();
-  const { messages, addMessage, toggleReaction, deleteMessage, addMemory } = usePreview();
+  const { displayName, messages, addMessage, toggleReaction, deleteMessage, addMemory } = usePreview();
   const [draft, setDraft] = useState('');
   const [reply, setReply] = useState<string>();
   const [deleting, setDeleting] = useState<number>();
@@ -43,7 +43,7 @@ export function ChatContent() {
           {index === 0 || date !== previousDate ? <Copy kind="label" muted style={s.date}>{date}</Copy> : null}
           <View style={[s.message, message.author === 'self' && s.self]}>
             <View style={[s.bubble, { backgroundColor: message.author === 'self' ? colors.soft : colors.background }]}>
-              <Copy kind="small" muted>{message.author === 'self' ? t('self') : t('partner')}</Copy>
+              <Copy kind="small" muted>{message.author === 'self' ? displayName || t('self') : t('partner')}</Copy>
               {message.reply ? <View style={[s.quote, { borderColor: colors.primary }]}>
                 <Copy kind="small" muted>{message.reply}</Copy>
               </View> : null}
