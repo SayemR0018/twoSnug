@@ -33,3 +33,5 @@ node node_modules/expo/bin/cli export --platform web
 ~~~
 
 See [frontend verification and scope](docs/frontend-preview.md), [deployment preparation](docs/deployment.md), [design decisions](docs/adr/0002-frontend-preview.md) and [product research](docs/product/competitor-research.md).
+
+The latest [responsive journey decision](docs/adr/0004-responsive-journeys.md) documents the chat shell and collection layouts.

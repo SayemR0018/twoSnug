@@ -23,9 +23,11 @@ node node_modules/expo/bin/cli export --platform web
 
 Tests cover navigation at mobile, tablet and desktop widths, localized home content, theme contrast, message interactions, memory editing and letter validation and opening dates. Browser preview checks supplement automated tests. Physical-device keyboard behavior, screen-reader experience and native builds require device testing.
 
-The frontend passed TypeScript, ESLint and 24 Jest tests across 8 suites. The production web export completed. Browser review included 390, 800 and 1280 pixel widths, the memory detail journey, light and dark appearance, Bangla settings, the letter reader, stationery picker and walkthrough navigation.
+The frontend passed TypeScript, ESLint and 26 Jest tests across 8 suites. The production web export completed. Browser review included 390, 800 and 1280 pixel widths, the memory form, light and dark appearance, Bangla settings, and letter composition and collection layouts.
 
 Memory entries are ordered by date, with newer entries first on the same day. Opening a memory or letter moves to its focused view. Saving a conversation message to memories preserves its text and prevents duplicate saves in the session.
+
+The chat composer stays visible while the conversation scrolls and retains unfinished replies when switching screens. Letter composition hides the collection until the editor closes, and the collection uses stationery covers. Settings and collections adapt to the available width. Counts use the selected language's number formatting.
 
 ## Subsequent work
 
